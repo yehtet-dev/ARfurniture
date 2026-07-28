@@ -91,8 +91,8 @@ flowchart TB
   sample CSV data.
 - **P2 — Main agent workflow — Done:** Facebook GET verification, POST
   messaging webhook, Gemini agent, Burmese routing, and response handling.
-- **P3 — Catalog carousel + product info/room-fit tools — Planned:** category
-  browsing, product details, dimensions, and room-fit guidance.
+- **P3 — Catalog carousel + product info/room-fit tools — Done:** category
+  browsing, product details, dimensions, and deterministic room-fit guidance.
 - **P4 — Cart + quote — Planned:** stock/pre-order handling, delivery fee,
   assembly fee, discount, 30% deposit, balance, and warranty.
 - **P5 — Checkout form + payment verification + Telegram admin handler —
@@ -134,15 +134,28 @@ before connecting the later-phase workflows.
 
 ## Workflows
 
-| Workflow | Purpose | Phase |
-| --- | --- | --- |
-| [`Furniture Sales Agent.json`](workflows/Furniture%20Sales%20Agent.json) | Facebook verification and messaging webhooks, event normalization, referral routing, Burmese welcome menu, typing indicator, Gemini agent, memory, and Messenger response | P2 |
+| Workflow | Purpose | Tool name(s) exposed | Phase |
+| --- | --- | --- | --- |
+| [`Furniture Sales Agent.json`](workflows/Furniture%20Sales%20Agent.json) | Facebook verification and messaging webhooks, event normalization, referral routing, Burmese welcome menu, typing indicator, Gemini agent, memory, and Messenger response | Attached tool host; no direct sub-workflow tool | P2 |
+| [`Furniture - Catalog Browser.json`](workflows/Furniture%20-%20Catalog%20Browser.json) | Reads `Inventory`, filters by category or room, and sends a Burmese product carousel | `show_product_carousel` | P3 |
+| [`Furniture - Product Info.json`](workflows/Furniture%20-%20Product%20Info.json) | Resolves product details and performs deterministic room-fit checks | `check_price_and_info`, `check_room_fit` | P3 |
 
-The P2 file is intentionally the conversational spine. P3–P6 will add the
-catalog carousel, product information and room-fit, cart and quote, checkout,
-payment verification, Telegram admin, handover, and AR lead tools as
-`toolWorkflow` nodes to this same `Furniture Sales Agent.json` file. The agent
-already leaves room in its layout for those tool nodes.
+The P2 file is intentionally the conversational spine. The P3 catalog,
+product-information, and room-fit tools are now attached to this same
+`Furniture Sales Agent.json` file as `toolWorkflow` nodes. P4–P6 will add cart
+and quote, checkout, payment verification, Telegram admin, handover, and AR
+lead tools to the same main workflow.
+
+### Messenger postback conventions
+
+Catalog cards use these exact postback payloads:
+
+- `INFO_<id>` — request product details from `check_price_and_info`.
+- `BUY_<id>` — begin the purchase flow for that product; later phases connect
+  the cart and quote tools.
+
+The `<id>` is the exact `Product_ID` shared with the AR catalog, such as
+`INFO_bed` or `BUY_marble-coffee-table`.
 
 ### Webhook setup
 

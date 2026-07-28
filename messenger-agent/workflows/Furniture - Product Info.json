@@ -1,0 +1,646 @@
+{
+  "name": "Furniture - Product Info",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sender_id"
+            },
+            {
+              "name": "product_query"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "room_width"
+            },
+            {
+              "name": "room_length"
+            },
+            {
+              "name": "unit"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        480
+      ],
+      "id": "a6dd01f2-4fb1-4e89-9d1c-47f31293f4b7",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        480
+      ],
+      "id": "b9b4cc6e-5ec4-42b1-8f8d-21fd0630a81f",
+      "name": "Get Inventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nlet trigger = {};\ntry {\n  trigger = $('Execute Workflow Trigger').first().json || {};\n} catch (e) {\n  trigger = {};\n}\n\nconst query = String(trigger.product_query || '').trim().toLocaleLowerCase();\nconst action = String(trigger.action || 'info').trim().toLocaleLowerCase() || 'info';\nconst exactMatches = rows.filter(row => String(row.Product_ID || '').toLocaleLowerCase() === query);\nconst matches = exactMatches.length ? exactMatches : rows.filter(row => {\n  const values = [row.Product_ID, row.Name_MM, row.Name_EN]\n    .map(value => String(value || '').toLocaleLowerCase());\n  return query && values.some(value => value.includes(query));\n});\n\nif (!matches.length) {\n  return [{\n    json: {\n      status: 'not_found',\n      action,\n      sender_id: trigger.sender_id || '',\n      product_query: trigger.product_query || '',\n      room_width: trigger.room_width || '',\n      room_length: trigger.room_length || '',\n      unit: trigger.unit || 'ft',\n      candidates: [],\n      allRows: rows\n    }\n  }];\n}\n\nif (matches.length > 1) {\n  return [{\n    json: {\n      status: 'multiple_matches',\n      action,\n      sender_id: trigger.sender_id || '',\n      product_query: trigger.product_query || '',\n      room_width: trigger.room_width || '',\n      room_length: trigger.room_length || '',\n      unit: trigger.unit || 'ft',\n      candidates: matches.map(row => ({\n        product_id: row.Product_ID,\n        name_mm: row.Name_MM,\n        name_en: row.Name_EN\n      })),\n      allRows: rows\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    status: 'found',\n    action,\n    sender_id: trigger.sender_id || '',\n    product_query: trigger.product_query || '',\n    room_width: trigger.room_width || '',\n    room_length: trigger.room_length || '',\n    unit: trigger.unit || 'ft',\n    product: matches[0],\n    allRows: rows\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        480
+      ],
+      "id": "cfa9b341-e315-4cc4-bf67-49ddde4f569c",
+      "name": "Resolve Product"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "218ce3a3-dac4-42cf-aa9e-844a09d7b211",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "found",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        480
+      ],
+      "id": "a1d7f5f6-5167-4d40-9ed7-9fbf74b7d2bc",
+      "name": "Product Found?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ac8ff5ce-7916-48cf-8d2c-5b57df2c0f16",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "room_fit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Room Fit"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b7ffcc32-6e37-4132-99f2-76574dbd90c4",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "info",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Info"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1312,
+        400
+      ],
+      "id": "ef2eec60-3b4c-4400-b4d5-09bf87f4b839",
+      "name": "Route Product Action"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b08adfca-6a76-4edf-89b8-ecfc758bc93e",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "multiple_matches",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Multiple Matches"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f02b9987-5f49-4ab2-8c27-5a05e7d85f54",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "not_found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not Found"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1312,
+        672
+      ],
+      "id": "5b23b243-73a4-4ac7-a4db-3c6ae16051d0",
+      "name": "Route Match Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidates = $json.candidates || [];\nconst names = candidates.map(candidate => candidate.name_mm || candidate.name_en || candidate.product_id).join('၊ ');\nreturn [{\n  json: {\n    ...$json,\n    status: 'multiple_matches',\n    message: `ဒီအမည်နဲ့ ကိုက်ညီတဲ့ ပစ္စည်းအမျိုးအစားများ ရှိပါတယ်ရှင် - ${names}။ ဘယ်ပစ္စည်းကို သိချင်ပါသလဲရှင်။`,\n    payload: {\n      recipient: { id: $json.sender_id || '' },\n      messaging_type: 'RESPONSE',\n      message: { text: `ဒီအမည်နဲ့ ကိုက်ညီတဲ့ ပစ္စည်းအမျိုးအစားများ ရှိပါတယ်ရှင် - ${names}။ ဘယ်ပစ္စည်းကို သိချင်ပါသလဲရှင်။` }\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        592
+      ],
+      "id": "3fb67dd3-bb7a-4934-9353-60667d2adcc1",
+      "name": "Build Multiple Match Message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = 'ဝမ်းနည်းပါတယ်ရှင်။ အဲဒီပစ္စည်းကို မတွေ့သေးပါဘူးရှင်။ ပစ္စည်းအမည်ကို ထပ်မံစစ်ဆေးပေးပါရှင်။';\nreturn [{\n  json: {\n    ...$json,\n    status: 'not_found',\n    message: text,\n    payload: {\n      recipient: { id: $json.sender_id || '' },\n      messaging_type: 'RESPONSE',\n      message: { text }\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        752
+      ],
+      "id": "e1fd0ea3-e92f-489b-9bb0-cf12d6a97c32",
+      "name": "Build Product Not Found Message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $json.product;\nconst price = Number(row.Price || 0) * (1 - Number(row.Discount_Percent || 0) / 100);\nconst priceText = `${price.toLocaleString('en-US')} ကျပ်${Number(row.Discount_Percent || 0) ? ` (${row.Discount_Percent}% လျှော့ပြီး)` : ''}`;\nconst stock = Number(row.Stock ?? row.Instock ?? 0);\nconst preorder = String(row.Is_Preorder || '').toLowerCase() === 'true' || Number(row.Preorder_Days || 0) > 0;\nconst availability = stock > 0 && !preorder\n  ? `လက်ကျန် ${stock} ခု ရှိပါတယ်`\n  : `ကြိုတင်မှာယူရပါမယ် (${Number(row.Preorder_Days || 0)} ရက်)`;\nconst assembly = String(row.Assembly_Required || '').toLowerCase() === 'true'\n  ? `တပ်ဆင်ခ ${Number(row.Assembly_Fee || 0).toLocaleString('en-US')} ကျပ် လိုအပ်ပါတယ်`\n  : 'တပ်ဆင်ရန် မလိုအပ်ပါ';\nconst text = `${row.Name_MM || row.Name_EN} (${row.Name_EN || row.Product_ID})\\nစျေးနှုန်း: ${priceText}\\nပစ္စည်း: ${row.Material} | အရောင်: ${row.Colors}\\nအရွယ်အစား: ${row.Width_cm}×${row.Depth_cm}×${row.Height_cm} cm | အလေးချိန်: ${row.Weight_kg} kg\\n${availability} | ${assembly}\\nအာမခံ: ${row.Warranty_Months} လ | ${row.Description_MM}\\nAR နဲ့ စမ်းကြည့်ရန်: YOUR_AR_APP_URL/?product=${row.Product_ID}`;\nreturn [{\n  json: {\n    status: 'sent',\n    action: 'info',\n    sender_id: $json.sender_id,\n    product_id: row.Product_ID,\n    product: row,\n    message: text,\n    payload: {\n      recipient: { id: $json.sender_id || '' },\n      messaging_type: 'RESPONSE',\n      message: { text }\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        352
+      ],
+      "id": "f4ef1e29-4b45-4e97-99eb-51ba94a53065",
+      "name": "Build Product Info Message"
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $json.product;\nconst roomWidthInput = Number($json.room_width);\nconst roomLengthInput = Number($json.room_length);\nconst unit = String($json.unit || 'ft').toLowerCase() === 'm' ? 'm' : 'ft';\nconst factor = unit === 'm' ? 100 : 30.48;\nconst roomWidth = roomWidthInput * factor;\nconst roomLength = roomLengthInput * factor;\nconst productWidth = Number(row.Width_cm || 0);\nconst productDepth = Number(row.Depth_cm || 0);\nconst roomArea = roomWidth * roomLength;\nconst productArea = productWidth * productDepth;\nconst orientations = [\n  { width: productWidth, depth: productDepth },\n  { width: productDepth, depth: productWidth }\n];\nconst fitting = orientations.find(orientation => orientation.width <= roomWidth && orientation.depth <= roomLength)\n  || orientations.find(orientation => orientation.width <= roomLength && orientation.depth <= roomWidth);\nconst fitsAtAll = Boolean(fitting);\nconst hasWalkway = Boolean(fitting && ((roomWidth - fitting.width >= 60) || (roomLength - fitting.depth >= 60)));\nconst areaRatio = roomArea > 0 ? productArea / roomArea : 1;\nconst leftoverSqFt = Math.max(roomArea - productArea, 0) / 929.0304;\nlet result = 'too_large';\nif (fitsAtAll && hasWalkway && areaRatio <= 0.35) result = 'fits_well';\nelse if (fitsAtAll) result = 'fits_tight';\n\nconst relatedIds = String(row.Related_IDs || '').split(',').map(value => value.trim()).filter(Boolean);\nconst allRows = Array.isArray($json.allRows) ? $json.allRows : [];\nconst related = allRows.filter(candidate => relatedIds.includes(candidate.Product_ID) && Number(candidate.Width_cm || 0) < productWidth);\nconst categoryAlternatives = allRows.filter(candidate => candidate.Category === row.Category && Number(candidate.Width_cm || 0) < productWidth);\nconst alternatives = [...new Map([...related, ...categoryAlternatives].map(candidate => [candidate.Product_ID, candidate])).values()].slice(0, 3);\nconst alternativeText = alternatives.length\n  ? ` ပိုသေးတဲ့ အခြားရွေးချယ်စရာများ: ${alternatives.map(candidate => candidate.Name_MM || candidate.Name_EN).join('၊ ')}။`\n  : '';\nconst roomText = `${roomWidth.toFixed(1)}×${roomLength.toFixed(1)} cm အခန်းမှာ ${productWidth}×${productDepth} cm အရွယ်အစား`;\nconst explanation = result === 'fits_well'\n  ? `${roomText} ဖြစ်လို့ လမ်းလျှောက်ရန် ၆၀ cm အနည်းဆုံးနေရာနဲ့ အခန်းဧရိယာရဲ့ ၃၅% အောက်မှာ သက်တောင့်သက်သာ ဝင်ဆံ့နိုင်ပါတယ်ရှင်။ ကျန်နေရာ ခန့်မှန်း ${leftoverSqFt.toFixed(1)} sq ft ရှိပါတယ်ရှင်။`\n  : result === 'fits_tight'\n    ? `${roomText} ဖြစ်လို့ ထားနိုင်ပေမယ့် လမ်းလျှောက်ရန်နေရာ ကျပ်နိုင်ပါတယ်ရှင်။ ကျန်နေရာ ခန့်မှန်း ${leftoverSqFt.toFixed(1)} sq ft ရှိပါတယ်ရှင်။${alternativeText}`\n    : `${roomText} ဖြစ်လို့ ဒီပစ္စည်းက အခန်းနဲ့ ကြီးလွန်းပါတယ်ရှင်။ ကျန်နေရာ ခန့်မှန်း ${leftoverSqFt.toFixed(1)} sq ft ဖြစ်ပါတယ်ရှင်။${alternativeText}`;\nconst text = `${row.Name_MM || row.Name_EN} အခန်းနဲ့ လိုက်ဖက်မှု: ${result}\\n${explanation}`;\nreturn [{\n  json: {\n    status: result,\n    action: 'room_fit',\n    sender_id: $json.sender_id,\n    product_id: row.Product_ID,\n    room_width: roomWidth,\n    room_length: roomLength,\n    unit,\n    product_width: productWidth,\n    product_depth: productDepth,\n    leftover_sq_ft: Number(leftoverSqFt.toFixed(2)),\n    alternatives: alternatives.map(candidate => candidate.Product_ID),\n    message: text,\n    payload: {\n      recipient: { id: $json.sender_id || '' },\n      messaging_type: 'RESPONSE',\n      message: { text }\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        192
+      ],
+      "id": "db0b4b26-d96f-4bb4-8578-6a4b79c95714",
+      "name": "Calculate Room Fit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        192
+      ],
+      "id": "ee7ab507-2bd3-4ff5-b5db-d18498944e12",
+      "name": "Send Room Fit Response",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        352
+      ],
+      "id": "c5ade4ac-20ef-48bb-9ca2-697bc689b6f3",
+      "name": "Send Product Info Response",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        592
+      ],
+      "id": "fb8b8834-95a7-4ad9-b6d8-a80d1dd4f58b",
+      "name": "Send Multiple Match Response",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        752
+      ],
+      "id": "a62e501b-8b2f-4e84-8d39-9ba9c706c28f",
+      "name": "Send Product Not Found Response",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry {\n  result = $('Build Product Info Message').first().json || {};\n} catch (e) {\n  result = { status: 'error', action: 'info' };\n}\nreturn [{ json: { ...result, payload: undefined } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        352
+      ],
+      "id": "f73a4bb1-87a7-408e-af6e-599db3aa4d31",
+      "name": "Return Product Info"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry {\n  result = $('Calculate Room Fit').first().json || {};\n} catch (e) {\n  result = { status: 'error', action: 'room_fit' };\n}\nreturn [{ json: { ...result, payload: undefined } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        192
+      ],
+      "id": "7b7d38cd-b8f9-4cf7-ae0f-4d1a5df7ff29",
+      "name": "Return Room Fit"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry {\n  result = $('Build Multiple Match Message').first().json || {};\n} catch (e) {\n  result = { status: 'error', action: 'info' };\n}\nreturn [{ json: { status: result.status, action: result.action, candidates: result.candidates || [] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        592
+      ],
+      "id": "c442f2cb-6fc5-4a9a-a20c-429dfc8b5749",
+      "name": "Return Multiple Match Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry {\n  result = $('Build Product Not Found Message').first().json || {};\n} catch (e) {\n  result = { status: 'error', action: 'info' };\n}\nreturn [{ json: { status: result.status, action: result.action, product_query: result.product_query || '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        752
+      ],
+      "id": "dd4cc91a-f379-4d8c-a8f3-9747ebd4fafe",
+      "name": "Return Not Found Status"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "main": [
+        [
+          {
+            "node": "Resolve Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Product": {
+      "main": [
+        [
+          {
+            "node": "Product Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product Found?": {
+      "main": [
+        [
+          {
+            "node": "Route Product Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route Match Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Product Action": {
+      "main": [
+        [
+          {
+            "node": "Calculate Room Fit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Product Info Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Match Status": {
+      "main": [
+        [
+          {
+            "node": "Build Multiple Match Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Product Not Found Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Room Fit": {
+      "main": [
+        [
+          {
+            "node": "Send Room Fit Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Product Info Message": {
+      "main": [
+        [
+          {
+            "node": "Send Product Info Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Multiple Match Message": {
+      "main": [
+        [
+          {
+            "node": "Send Multiple Match Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Product Not Found Message": {
+      "main": [
+        [
+          {
+            "node": "Send Product Not Found Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Room Fit Response": {
+      "main": [
+        [
+          {
+            "node": "Return Room Fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Product Info Response": {
+      "main": [
+        [
+          {
+            "node": "Return Product Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Multiple Match Response": {
+      "main": [
+        [
+          {
+            "node": "Return Multiple Match Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Product Not Found Response": {
+      "main": [
+        [
+          {
+            "node": "Return Not Found Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d4267a4c-8424-492f-92d6-0b22bef55c9e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "H8vL3qT6mR1sN5xP",
+  "tags": []
+}
