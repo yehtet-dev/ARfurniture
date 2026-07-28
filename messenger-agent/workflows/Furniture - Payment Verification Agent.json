@@ -78,7 +78,7 @@
         }
       },
       "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "typeVersion": 4.7,
       "position": [
         832,
         640
@@ -115,7 +115,7 @@
     },
     {
       "parameters": {
-        "jsCode": "let trigger={}, pending={}, inventory=[];\ntry { trigger=$('Execute Workflow Trigger').first().json || {}; } catch(e) {}\ntry { pending=$('Get Pending Order').first().json || {}; } catch(e) {}\ntry { inventory=$('Get Inventory').all().map(item=>item.json); } catch(e) {}\nlet stored={items:[],checkout:{}};\ntry { stored=JSON.parse(pending.cart_json || '{}'); } catch(e) {}\nconst items=Array.isArray(stored) ? stored : (stored.items || []);\nconst discount=items.reduce((sum,item)=>sum + Number(item.unit_price || 0) * Number(item.discount_percent || 0) / 100 * Number(item.quantity || 0), 0);\nconst total=Number(pending.Total_Price || 0), deposit=Number(pending.Deposit_Amount || 0);\nconst subtotal=Number(pending.Subtotal || 0), delivery_fee=Number(pending.Delivery_Fee || 0), assembly_fee=Number(pending.Assembly_Fee || 0);\nconst checkout=stored.checkout || {};\nconst binary=$input.first().binary?.data;\nconst image_base64=binary?.data || '';\nreturn [{json:{sender_id:trigger.sender_id || pending.sender_id || '',order_id:trigger.order_id || pending.Order_ID || '',image_url:trigger.image_url || '',image_base64,items,total,deposit,full_amount:total,subtotal,delivery_fee,assembly_fee,discount,delivery_date:checkout.delivery_date || '',payment_method:pending.Payment_Method || checkout.payment_method || '',customer_name:pending.Customer_Name || '',customer_phone:pending.Customer_Phone || '',customer_address:pending.Customer_Address || '',township:pending.Township || '',inventory,timestamp:new Date().toISOString()}}];"
+        "jsCode": "let trigger={}, pending={}, inventory=[];\ntry { trigger=$('Execute Workflow Trigger').first().json || {}; } catch(e) {}\ntry { pending=$('Get Pending Order').first().json || {}; } catch(e) {}\ntry { inventory=$('Get Inventory').all().map(item=>item.json); } catch(e) {}\nlet stored={items:[],checkout:{}};\ntry { stored=JSON.parse(pending.cart_json || '{}'); } catch(e) {}\nconst items=Array.isArray(stored) ? stored : (stored.items || []);\nconst discount=items.reduce((sum,item)=>sum + Number(item.unit_price || 0) * Number(item.discount_percent || 0) / 100 * Number(item.quantity || 0), 0);\nconst total=Number(pending.Total_Price || 0), deposit=Number(pending.Deposit_Amount || 0);\nconst subtotal=Number(pending.Subtotal || 0), delivery_fee=Number(pending.Delivery_Fee || 0), assembly_fee=Number(pending.Assembly_Fee || 0);\nconst checkout=stored.checkout || {};\nreturn [{json:{sender_id:trigger.sender_id || pending.sender_id || '',order_id:trigger.order_id || pending.Order_ID || '',image_url:trigger.image_url || '',items,total,deposit,full_amount:total,subtotal,delivery_fee,assembly_fee,discount,delivery_date:checkout.delivery_date || '',payment_method:pending.Payment_Method || checkout.payment_method || '',customer_name:pending.Customer_Name || '',customer_phone:pending.Customer_Phone || '',customer_address:pending.Customer_Address || '',township:pending.Township || '',inventory,timestamp:new Date().toISOString()}}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -129,7 +129,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Extract fields from this Myanmar furniture payment screenshot. The image is provided as base64 in the input context.\n\nPayment Screenshot Base64: {{ $json.image_base64 }}\\n\\nExpected deposit amount: {{ $json.deposit }} MMK\nExpected full amount: {{ $json.full_amount }} MMK\nShop receiver name placeholder: YOUR_SHOP_PAYMENT_NAME\n\nReturn ONLY one JSON object with exactly these keys: verification_status, transaction_id, amount_paid, expected_amount, sender_name, receiver_name, payment_method, transaction_date, payment_type, notes.\nverification_status must be one of VERIFIED, AMOUNT_MISMATCH, INVALID_RECEIVER, EXPIRED, UNREADABLE, SUSPICIOUS. payment_type must be deposit or full. Extract values only; do not perform approximate arithmetic. Deterministic workflow code will compare exact amounts.",
+        "text": "=Extract fields from this Myanmar furniture payment screenshot. The image is supplied as the binary attachment from the preceding Download Customer Image node.\n\nPayment Screenshot URL: {{ $json.image_url }}\nExpected deposit amount: {{ $json.deposit }} MMK\nExpected full amount: {{ $json.full_amount }} MMK\nShop receiver name placeholder: YOUR_SHOP_PAYMENT_NAME\n\nReturn ONLY one JSON object with exactly these keys: verification_status, transaction_id, amount_paid, expected_amount, sender_name, receiver_name, payment_method, transaction_date, payment_type, notes.\nverification_status must be one of VERIFIED, AMOUNT_MISMATCH, INVALID_RECEIVER, EXPIRED, UNREADABLE, SUSPICIOUS. payment_type must be deposit or full. Extract values only; do not perform approximate arithmetic. Deterministic workflow code will compare exact amounts.",
         "options": {
           "systemMessage": "You are a payment-slip field extractor for Wal One Furniture in Myanmar. Read the attached screenshot and extract only visible transaction fields. Do not invent or infer missing values. The expected accepted payment is exactly either the 30% deposit or the full total supplied in the input; deterministic code performs the amount comparison. The receiver name must be checked against the configured placeholder YOUR_SHOP_PAYMENT_NAME. Return ONLY a valid JSON object with exactly: {\"verification_status\":\"VERIFIED|AMOUNT_MISMATCH|INVALID_RECEIVER|EXPIRED|UNREADABLE|SUSPICIOUS\",\"transaction_id\":\"\",\"amount_paid\":0,\"expected_amount\":0,\"sender_name\":\"\",\"receiver_name\":\"\",\"payment_method\":\"\",\"transaction_date\":\"\",\"payment_type\":\"deposit|full\",\"notes\":\"\"}"
         }
@@ -165,7 +165,7 @@
     },
     {
       "parameters": {
-        "jsCode": "let raw=''; try { raw=$input.first().json.output || ''; } catch(e) {}\nlet extracted={}; try { const match=String(raw).match(/\\{[\\s\\S]*\\}/); extracted=JSON.parse(match ? match[0] : '{}'); } catch(e) { extracted={}; }\nlet context={}; try { context=$('Prepare Verification Data').first().json || {}; } catch(e) {}\nconst amount=Number(extracted.amount_paid || 0), deposit=Number(context.deposit || 0), full=Number(context.full_amount || 0);\nconst receiver=String(extracted.receiver_name || '').trim().toLocaleLowerCase();\nconst expectedReceiver='YOUR_SHOP_PAYMENT_NAME'.toLocaleLowerCase();\nlet status=String(extracted.verification_status || 'UNREADABLE').toUpperCase();\nlet payment_type=''; let expected_amount=deposit;\nif (!receiver || receiver !== expectedReceiver) status='INVALID_RECEIVER';\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status) && amount === deposit && deposit > 0) { status='VERIFIED'; payment_type='deposit'; expected_amount=deposit; }\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status) && amount === full && full > 0) { status='VERIFIED'; payment_type='full'; expected_amount=full; }\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status)) status='AMOUNT_MISMATCH';\nif (!['VERIFIED','AMOUNT_MISMATCH','INVALID_RECEIVER','EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status)) status='SUSPICIOUS';\nreturn [{json:{...context,verification_status:status,transaction_id:String(extracted.transaction_id || ''),amount_paid:amount,expected_amount,payment_type:payment_type || '',sender_name:String(extracted.sender_name || ''),receiver_name:String(extracted.receiver_name || ''),payment_method:String(extracted.payment_method || context.payment_method || ''),transaction_date:String(extracted.transaction_date || ''),notes:String(extracted.notes || ''),balance_due:Math.max(0,full-amount)}}];"
+        "jsCode": "let raw=''; try { raw=$input.first().json.output || ''; } catch(e) {}\nlet extracted={}; try { const match=String(raw).match(/\\{[\\s\\S]*\\}/); extracted=JSON.parse(match ? match[0] : '{}'); } catch(e) { extracted={}; }\nlet context={}; try { context=$('Prepare Verification Data').first().json || {}; } catch(e) {}\nconst amount=Number(extracted.amount_paid || 0), deposit=Number(context.deposit || 0), full=Number(context.full_amount || 0);\nconst normaliseName=value=>String(value || '').trim().toLocaleLowerCase().replace(/\\s+/g,' ');\nconst receiver=normaliseName(extracted.receiver_name);\nconst expectedReceiver=normaliseName('YOUR_SHOP_PAYMENT_NAME');\nlet status=String(extracted.verification_status || 'UNREADABLE').toUpperCase();\nlet payment_type=''; let expected_amount=deposit;\nif (!receiver || !expectedReceiver || !(receiver.includes(expectedReceiver) || expectedReceiver.includes(receiver))) status='INVALID_RECEIVER';\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status) && amount === deposit && deposit > 0) { status='VERIFIED'; payment_type='deposit'; expected_amount=deposit; }\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status) && amount === full && full > 0) { status='VERIFIED'; payment_type='full'; expected_amount=full; }\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status)) status='AMOUNT_MISMATCH';\nif (!['VERIFIED','AMOUNT_MISMATCH','INVALID_RECEIVER','EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status)) status='SUSPICIOUS';\nreturn [{json:{...context,verification_status:status,transaction_id:String(extracted.transaction_id || ''),amount_paid:amount,expected_amount,payment_type:payment_type || '',sender_name:String(extracted.sender_name || ''),receiver_name:String(extracted.receiver_name || ''),payment_method:String(extracted.payment_method || context.payment_method || ''),transaction_date:String(extracted.transaction_date || ''),notes:String(extracted.notes || ''),balance_due:Math.max(0,full-amount)}}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -279,7 +279,7 @@
     },
     {
       "parameters": {
-        "jsCode": "let data={}; try { data=$('Parse and Match Payment').first().json || {}; } catch(e) {}\nlet inventory=[]; try { inventory=$('Get Inventory').all().map(item=>item.json); } catch(e) {}\nconst now=new Date(); const suffix=Math.random().toString(36).slice(2,6).toUpperCase(); const order_id=`ORD-${now.toISOString().replace(/[-:TZ.]/g,'').slice(0,14)}-${suffix}`;\nconst items=Array.isArray(data.items) ? data.items : [];\nconst stock_updates=items.map(item=>{ const row=inventory.find(x=>String(x.Product_ID||'')===String(item.product_id||'')); const stock=Number(row?.Stock ?? row?.Instock ?? 0); const preorder=String(row?.Is_Preorder||'').toLowerCase()==='true' || stock<=0; return {product_id:item.product_id,new_stock:preorder ? stock : Math.max(0,stock-Number(item.quantity||0))}; }).filter(item=>item.product_id);\nconst payment_status=data.payment_type==='deposit' ? 'deposit_paid' : 'paid';\nreturn [{json:{...data,order_id,order_date:now.toISOString(),payment_status,balance_due:Math.max(0,Number(data.full_amount||0)-Number(data.amount_paid||0)),order_status:'confirmed',source:'messenger',stock_updates,items_json:JSON.stringify(items),notes:data.notes || ''}}];"
+        "jsCode": "let data={}; try { data=$('Parse and Match Payment').first().json || {}; } catch(e) {}\nlet inventory=[]; try { inventory=$('Get Inventory').all().map(item=>item.json); } catch(e) {}\nconst now=new Date(); const suffix=Math.random().toString(36).slice(2,6).toUpperCase(); const order_id=data.order_id || `ORD-${now.toISOString().replace(/[-:TZ.]/g,'').slice(0,14)}-${suffix}`;\nconst items=Array.isArray(data.items) ? data.items : [];\nconst stock_updates=items.map(item=>{ const row=inventory.find(x=>String(x.Product_ID||'')===String(item.product_id||'')); const stock=Number(row?.Stock ?? row?.Instock ?? 0); const preorder=String(row?.Is_Preorder||'').toLowerCase()==='true' || stock<=0; return {product_id:item.product_id,new_stock:preorder ? stock : Math.max(0,stock-Number(item.quantity||0))}; }).filter(item=>item.product_id);\nconst payment_status=data.payment_type==='deposit' ? 'deposit_paid' : 'paid';\nreturn [{json:{...data,order_id,order_date:now.toISOString(),payment_status,balance_due:Math.max(0,Number(data.full_amount||0)-Number(data.amount_paid||0)),order_status:'confirmed',source:'messenger',stock_updates,items_json:JSON.stringify(items),notes:data.notes || ''}}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -569,7 +569,7 @@
         "options": {}
       },
       "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "typeVersion": 4.7,
       "position": [
         3648,
         512
@@ -657,7 +657,7 @@
         "options": {}
       },
       "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "typeVersion": 4.7,
       "position": [
         3904,
         704
@@ -850,7 +850,7 @@
       "main": [
         [
           {
-            "node": "Download Customer Image",
+            "node": "Prepare Verification Data",
             "type": "main",
             "index": 0
           }
@@ -861,7 +861,7 @@
       "main": [
         [
           {
-            "node": "Prepare Verification Data",
+            "node": "AI Payment Verifier",
             "type": "main",
             "index": 0
           }
@@ -872,7 +872,7 @@
       "main": [
         [
           {
-            "node": "AI Payment Verifier",
+            "node": "Download Customer Image",
             "type": "main",
             "index": 0
           }

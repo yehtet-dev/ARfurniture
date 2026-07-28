@@ -298,8 +298,8 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $json.chat_id }}",
-        "text": "=Command received.",
+        "chatId": "=YOUR_CHAT_ID",
+        "text": "={{ $('Parse Admin Reply').first().json.command === 'approve' ? 'Quote approve accepted.' : $('Parse Admin Reply').first().json.command === 'reject' ? 'Quote reject accepted.' : $('Parse Admin Reply').first().json.command === 'confirm' ? 'Payment confirm accepted.' : $('Parse Admin Reply').first().json.command === 'decline' ? 'Payment decline accepted.' : 'Customer note relayed.' }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",

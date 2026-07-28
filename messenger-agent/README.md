@@ -193,7 +193,9 @@ execution after that POST.
 
 ### Checkout form
 
-The deterministic `CHECKOUT` postback path sends a prefilled URL in this form:
+After a successful quote, the customer-facing quote includes the
+`🛒 အော်ဒါတင်မယ်` quick reply with the `CHECKOUT` payload. Selecting that
+quick reply sends a prefilled URL in this form:
 
 ```text
 YOUR_CHECKOUT_FORM_URL?sender_id=<Messenger PSID>
