@@ -129,7 +129,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Extract fields from this Myanmar furniture payment screenshot. The image is supplied as the binary attachment from the preceding Download Customer Image node.\n\nPayment Screenshot URL: {{ $json.image_url }}\nExpected deposit amount: {{ $json.deposit }} MMK\nExpected full amount: {{ $json.full_amount }} MMK\nShop receiver name placeholder: YOUR_SHOP_PAYMENT_NAME\n\nReturn ONLY one JSON object with exactly these keys: verification_status, transaction_id, amount_paid, expected_amount, sender_name, receiver_name, payment_method, transaction_date, payment_type, notes.\nverification_status must be one of VERIFIED, AMOUNT_MISMATCH, INVALID_RECEIVER, EXPIRED, UNREADABLE, SUSPICIOUS. payment_type must be deposit or full. Extract values only; do not perform approximate arithmetic. Deterministic workflow code will compare exact amounts.",
+        "text": "=Extract fields from this Myanmar furniture payment screenshot. The image is supplied as the binary attachment from the preceding Download Customer Image node.\n\nPayment Screenshot URL: {{ $('Prepare Verification Data').first().json.image_url }}\nExpected deposit amount: {{ $('Prepare Verification Data').first().json.deposit }} MMK\nExpected full amount: {{ $('Prepare Verification Data').first().json.full_amount }} MMK\nShop receiver name placeholder: YOUR_SHOP_PAYMENT_NAME\n\nReturn ONLY one JSON object with exactly these keys: verification_status, transaction_id, amount_paid, expected_amount, sender_name, receiver_name, payment_method, transaction_date, payment_type, notes.\nverification_status must be one of VERIFIED, AMOUNT_MISMATCH, INVALID_RECEIVER, EXPIRED, UNREADABLE, SUSPICIOUS. payment_type must be deposit or full. Extract values only; do not perform approximate arithmetic. Deterministic workflow code will compare exact amounts.",
         "options": {
           "systemMessage": "You are a payment-slip field extractor for Wal One Furniture in Myanmar. Read the attached screenshot and extract only visible transaction fields. Do not invent or infer missing values. The expected accepted payment is exactly either the 30% deposit or the full total supplied in the input; deterministic code performs the amount comparison. The receiver name must be checked against the configured placeholder YOUR_SHOP_PAYMENT_NAME. Return ONLY a valid JSON object with exactly: {\"verification_status\":\"VERIFIED|AMOUNT_MISMATCH|INVALID_RECEIVER|EXPIRED|UNREADABLE|SUSPICIOUS\",\"transaction_id\":\"\",\"amount_paid\":0,\"expected_amount\":0,\"sender_name\":\"\",\"receiver_name\":\"\",\"payment_method\":\"\",\"transaction_date\":\"\",\"payment_type\":\"deposit|full\",\"notes\":\"\"}"
         }
@@ -318,8 +318,8 @@
             "Delivery_Fee": "={{ $json.delivery_fee }}",
             "Assembly_Fee": "={{ $json.assembly_fee }}",
             "Discount": "={{ $json.discount || 0 }}",
-            "Total": "={{ $json.full_amount }}",
-            "Deposit_Amount": "={{ $json.deposit }}",
+            "Total": "={{ $('Prepare Verification Data').first().json.full_amount }}",
+            "Deposit_Amount": "={{ $('Prepare Verification Data').first().json.deposit }}",
             "Amount_Paid": "={{ $json.amount_paid }}",
             "Balance_Due": "={{ $json.balance_due }}",
             "Payment_Method": "={{ $json.payment_method }}",
