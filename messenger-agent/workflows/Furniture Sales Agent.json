@@ -415,7 +415,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const extracted = $('Extract Message Data').first().json;\nconst referral = $('Build Referral Context').first();\nreturn [{\n  json: {\n    ...extracted,\n    senderId: extracted.senderId,\n    agentInput: referral?.json?.agentInput || extracted.messageText || extracted.quickReplyPayload || extracted.postbackPayload || (extracted.attachmentUrl ? 'CUSTOMER_SENT_IMAGE' : '')\n  }\n}];"
+        "jsCode": "const extracted = $('Extract Message Data').first().json;\n\nlet referralInput = '';\ntry {\n  referralInput = $('Build Referral Context').first().json.agentInput || '';\n} catch (e) {\n  referralInput = '';\n}\n\nconst agentInput = referralInput\n  || extracted.messageText\n  || extracted.quickReplyPayload\n  || extracted.postbackPayload\n  || (extracted.attachmentUrl ? 'CUSTOMER_SENT_IMAGE' : '');\n\nreturn [{\n  json: {\n    ...extracted,\n    agentInput\n  }\n}];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
