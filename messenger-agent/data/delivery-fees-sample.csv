@@ -1,0 +1,20 @@
+Township,Zone,Fee,Bulky_Surcharge,Est_Days,COD_Allowed,Notes
+ကမာရွတ်,Yangon Inner,15000,20000,2,TRUE,နမူနာခ၊ အထပ်မြင့်အတွက် ကြိုတင်ညှိနှိုင်းရန်
+လှိုင်,Yangon Inner,15000,20000,2,TRUE,နမူနာခ
+မရမ်းကုန်း,Yangon Inner,18000,25000,2,TRUE,နမူနာခ
+ဗဟန်း,Yangon Inner,18000,25000,2,TRUE,နမူနာခ
+စမ်းချောင်း,Yangon Inner,15000,20000,2,TRUE,နမူနာခ
+လမ်းမတော်,Yangon Central,15000,20000,2,TRUE,နမူနာခ
+လသာ,Yangon Central,15000,20000,2,TRUE,နမူနာခ
+ပန်းဘဲတန်း,Yangon Central,15000,20000,2,TRUE,နမူနာခ
+ဒဂုံ,Yangon Central,18000,25000,2,TRUE,နမူနာခ
+တာမွေ,Yangon East,18000,25000,2,TRUE,နမူနာခ
+သင်္ဃန်းကျွန်း,Yangon East,20000,30000,3,TRUE,နမူနာခ
+တောင်ဥက္ကလာပ,Yangon East,22000,30000,3,TRUE,နမူနာခ
+မြောက်ဥက္ကလာပ,Yangon North,22000,30000,3,TRUE,နမူနာခ
+မင်္ဂလာဒုံ,Yangon North,25000,35000,3,FALSE,နမူနာခ
+လှိုင်သာယာ,Yangon West,25000,35000,3,FALSE,နမူနာခ
+အင်းစိန်,Yangon West,25000,35000,3,FALSE,နမူနာခ
+ပဲခူး,Bago,45000,60000,4,FALSE,နမူနာခ
+နေပြည်တော်,Naypyidaw,85000,100000,5,FALSE,နမူနာခ
+မန္တလေး,Mandalay,100000,120000,6,FALSE,နမူနာခ
