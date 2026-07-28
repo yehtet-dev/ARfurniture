@@ -1,0 +1,418 @@
+{
+  "name": "Checkout Form Processor",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Wal One Furniture - Checkout",
+        "formDescription": "မှာယူမှုအချက်အလက်များကို ဖြည့်ပေးပါရှင်။",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Township",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Address",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Delivery Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Payment Method",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "KPay"
+                  },
+                  {
+                    "option": "Wave Transfer"
+                  },
+                  {
+                    "option": "Bank Transfer"
+                  },
+                  {
+                    "option": "Cash on Delivery"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Assembly Service",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "yes"
+                  },
+                  {
+                    "option": "no"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "sender_id",
+              "fieldType": "hidden",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        320,
+        320
+      ],
+      "id": "a1b2c3d4-e5f6-47a8-9b0c-1d2e3f4a5b60",
+      "name": "Furniture Checkout Form",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json || {};\nconst query = data.formQueryParameters || {};\nconst sender_id = String(data.sender_id || query.sender_id || '').trim();\nconst name = String(data.Name || '').trim();\nconst phone = String(data['Phone Number'] || '').trim();\nconst township = String(data.Township || '').trim();\nconst address = String(data.Address || '').trim();\nconst delivery_date = String(data['Delivery Date'] || '').trim();\nconst payment_method = String(data['Payment Method'] || '').trim();\nconst assembly_service = String(data['Assembly Service'] || '').trim();\nconst errors = [];\nif (!sender_id) errors.push('checkout link မပြည့်စုံသေးပါ');\nif (!/^(?:09\\d{7,9}|\\+959\\d{7,9})$/.test(phone)) errors.push('ဖုန်းနံပါတ်ကို 09xxxxxxxxx သို့မဟုတ် +959xxxxxxxxx ပုံစံဖြင့် ဖြည့်ပါ');\nif (!township) errors.push('မြို့နယ်ကို ဖြည့်ပါ');\nif (!delivery_date || Number.isNaN(Date.parse(delivery_date))) errors.push('ပို့ဆောင်မည့်ရက်ကို ဖြည့်ပါ');\nelse { const today = new Date(); today.setHours(0,0,0,0); const chosen = new Date(delivery_date); chosen.setHours(0,0,0,0); if (chosen < today) errors.push('ပို့ဆောင်မည့်ရက်သည် ယနေ့မတိုင်မီ မဖြစ်ရပါ'); }\nif (!['KPay','Wave Transfer','Bank Transfer','Cash on Delivery'].includes(payment_method)) errors.push('ငွေပေးချေမှုနည်းလမ်းကို ရွေးပါ');\nconst text = errors.length ? `အချက်အလက်အချို့ကို ပြန်လည်စစ်ဆေးပေးပါရှင်။\\n${errors.map(item => `• ${item}`).join('\\n')}` : '';\nreturn [{ json: { status: errors.length ? 'invalid' : 'valid', errors, sender_id, customer_name:name, customer_phone:phone, township, customer_address:address, delivery_date, payment_method, assembly_service, message:text, payload:{recipient:{id:sender_id},messaging_type:'RESPONSE',message:{text}} } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        320
+      ],
+      "id": "b2c3d4e5-f6a7-48b9-0c1d-2e3f4a5b6c71",
+      "name": "Validate Checkout Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        320
+      ],
+      "id": "c3d4e5f6-a7b8-49c0-1d2e-3f4a5b6c7d82",
+      "name": "Checkout Valid?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "L7mQ2vR9xK4sN6pT",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/L7mQ2vR9xK4sN6pT",
+          "cachedResultName": "Furniture - Quote Builder"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender_id": "={{ $json.sender_id }}",
+            "township": "={{ $json.township }}",
+            "action": "confirm_order",
+            "customer_name": "={{ $json.customer_name }}",
+            "customer_phone": "={{ $json.customer_phone }}",
+            "customer_address": "={{ $json.customer_address }}",
+            "delivery_date": "={{ $json.delivery_date }}",
+            "payment_method": "={{ $json.payment_method }}",
+            "assembly_service": "={{ $json.assembly_service }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "township",
+              "displayName": "township",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_phone",
+              "displayName": "customer_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "customer_address",
+              "displayName": "customer_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "delivery_date",
+              "displayName": "delivery_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "payment_method",
+              "displayName": "payment_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "assembly_service",
+              "displayName": "assembly_service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        240
+      ],
+      "id": "d4e5f6a7-b8c9-40d1-2e3f-4a5b6c7d8e93",
+      "name": "Call 'Furniture - Quote Builder'",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "let result={}; try { result=$('Validate Checkout Fields').first().json || {}; } catch(e) {} return [{json:{...result,payload:result.payload}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        432
+      ],
+      "id": "e5f6a7b8-c9d0-41e2-3f4a-5b6c7d8e9f04",
+      "name": "Prepare Invalid Checkout Reply"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        432
+      ],
+      "id": "f6a7b8c9-d0e1-42f3-4a5b-6c7d8e9f0a15",
+      "name": "Send Checkout Correction",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result={}; try { result=$('Validate Checkout Fields').first().json || {}; } catch(e) {} return [{json:{status:result.status || 'invalid',errors:result.errors || []}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        432
+      ],
+      "id": "a7b8c9d0-e1f2-43a4-5b6c-7d8e9f0a16",
+      "name": "Return Invalid Checkout"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result=$input.first().json || {}; return [{json:{status:result.status || 'submitted',sender_id:result.sender_id || '',order_id:result.order_id || '',message:result.message || ''}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        240
+      ],
+      "id": "b8c9d0e1-f2a3-44b5-6c7d-8e9f0a1b27",
+      "name": "Return Checkout Result"
+    }
+  ],
+  "connections": {
+    "Furniture Checkout Form": {
+      "main": [
+        [
+          {
+            "node": "Validate Checkout Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Checkout Fields": {
+      "main": [
+        [
+          {
+            "node": "Checkout Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkout Valid?": {
+      "main": [
+        [
+          {
+            "node": "Call 'Furniture - Quote Builder'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Invalid Checkout Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Invalid Checkout Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Checkout Correction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Checkout Correction": {
+      "main": [
+        [
+          {
+            "node": "Return Invalid Checkout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Furniture - Quote Builder'": {
+      "main": [
+        [
+          {
+            "node": "Return Checkout Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3a5c7e9b-1d2f-4a6c-8e0b-2d4f6a8c1e73",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "P5CheckoutFormX1",
+  "tags": []
+}

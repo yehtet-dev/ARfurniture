@@ -97,8 +97,8 @@ flowchart TB
   assembly fee, discount, 30% deposit, balance, warranty, and Telegram admin
   approval.
 - **P5 — Checkout form + payment verification + Telegram admin handler —
-  Planned:** checkout collection, payment-slip verification, and admin
-  confirmation loop.
+  Done:** checkout collection, payment-slip verification, Orders write-back,
+  stock decrement, and admin confirmation commands.
 - **P6 — Admin handover + AR lead capture — Planned:** human escalation,
   Facebook thread control, and the AR lead webhook.
 
@@ -142,12 +142,25 @@ before connecting the later-phase workflows.
 | [`Furniture - Product Info.json`](workflows/Furniture%20-%20Product%20Info.json) | Resolves product details and performs deterministic room-fit checks | `check_price_and_info`, `check_room_fit` | P3 |
 | [`Furniture - Update Cart.json`](workflows/Furniture%20-%20Update%20Cart.json) | Reads and updates the sender's `Active_Carts` row with current Inventory snapshots and quantity caps | `update_cart_db` | P4 |
 | [`Furniture - Quote Builder.json`](workflows/Furniture%20-%20Quote%20Builder.json) | Revalidates the cart, calculates delivery, bulky surcharge, assembly, deposit, warranty, and admin approval | `get_quote` | P4 |
+| [`Checkout Form Processor.json`](workflows/Checkout%20Form%20Processor.json) | Validates checkout fields and calls the quote workflow with customer and delivery details | Form endpoint; no direct agent tool | P5 |
+| [`Furniture - Payment Verification Agent.json`](workflows/Furniture%20-%20Payment%20Verification%20Agent.json) | Extracts and deterministically verifies deposit/full payment, confirms through Telegram, writes `Orders`, decrements stock, and clears cart rows | `verify_payment` | P5 |
+| [`Furniture - Telegram Admin Response Handler.json`](workflows/Furniture%20-%20Telegram%20Admin%20Response%20Handler.json) | Authorizes admin replies and resumes quote/payment waits or relays notes | `approve`, `reject`, `confirm`, `decline`, `note` commands | P5 |
 
 The P2 file is intentionally the conversational spine. The P3 catalog,
 product-information, and room-fit tools are now attached to this same
-`Furniture Sales Agent.json` file as `toolWorkflow` nodes. P4–P6 will add cart
-and quote, checkout, payment verification, Telegram admin, handover, and AR
-lead tools to the same main workflow.
+`Furniture Sales Agent.json` file as `toolWorkflow` nodes. P4 added cart and
+quote, and P5 added checkout, payment verification, and Telegram admin
+processing. P6 will add human handover and AR lead tools to the same main
+workflow.
+
+The agent tools currently exposed are:
+
+- `show_product_carousel`
+- `check_price_and_info`
+- `check_room_fit`
+- `update_cart_db`
+- `get_quote`
+- `verify_payment`
 
 ### Messenger postback conventions
 
@@ -177,6 +190,62 @@ Configure the Telegram credential and `YOUR_CHAT_ID`, then configure the
 handler to POST its `approved` or `rejected` JSON result to the `SystemRef` URL.
 The Wait node uses the `YOUR_WEBHOOK_ID` placeholder and resumes the same n8n
 execution after that POST.
+
+### Checkout form
+
+The deterministic `CHECKOUT` postback path sends a prefilled URL in this form:
+
+```text
+YOUR_CHECKOUT_FORM_URL?sender_id=<Messenger PSID>
+```
+
+Replace `YOUR_CHECKOUT_FORM_URL` with the public n8n Form Trigger URL. The form
+collects:
+
+- `Name`
+- `Phone Number` (`09...` or `+959...`)
+- `Township`
+- `Address`
+- `Delivery Date`
+- `Payment Method`: KPay, Wave Transfer, Bank Transfer, or Cash on Delivery
+- `Assembly Service`: yes or no
+- hidden/query `sender_id`
+
+The processor rejects invalid phone numbers, missing townships, and past
+delivery dates in Burmese before calling `Furniture - Quote Builder` with
+`action=confirm_order`.
+
+### Payment and order write-back
+
+For a pending order, `verify_payment` extracts the payment slip fields but
+does not trust the model's arithmetic. The deterministic matcher accepts an
+exact 30% deposit or an exact full total only. A deposit result is reported
+with the remaining balance due on delivery. The receiver is checked against
+the configured `YOUR_SHOP_PAYMENT_NAME` value.
+
+After Telegram admin confirmation, the payment workflow appends every column
+from the `Orders` schema, including `Deposit_Amount`, `Amount_Paid`,
+`Balance_Due`, `Payment_Status`, `Delivery_Date`, `Order_Status`, and `Source`.
+It decrements `Stock`/`Instock` for in-stock items, deletes the sender's
+`Active_Carts` and `Pending_Order` rows, and sends an itemized Burmese receipt
+with total, paid amount, balance, delivery date, warranty, and assembly note.
+
+### Full Telegram command grammar
+
+Reply to the relevant Telegram notification:
+
+- `approve` — approve a quoted furniture order.
+- `reject` — reject a quoted furniture order.
+- `confirm` — confirm a payment verification result.
+- `decline` — decline a payment verification result.
+- `note <text>` — relay an admin note to the customer named by the replied
+  notification's `Customer FB ID`.
+
+The handler accepts commands only from `YOUR_CHAT_ID`. Quote notifications
+resume through their `SystemRef` URL with `approved`/`rejected`; payment
+notifications resume with `confirmed`/`declined`. Configure the `SystemRef`
+URL generated by the Wait node and keep `YOUR_WEBHOOK_ID` consistent on the
+wait and Telegram-trigger exports.
 
 ### n8n Data Tables
 

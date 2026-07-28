@@ -1,0 +1,451 @@
+{
+  "name": "Furniture - Telegram Admin Response Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        480
+      ],
+      "id": "c1d2e3f4-a5b6-47c8-9d0e-1f2a3b4c5d60",
+      "name": "Telegram Trigger",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      },
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "t1",
+              "leftValue": "={{ String($json.message.chat.id) }}",
+              "rightValue": "YOUR_CHAT_ID",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        576,
+        480
+      ],
+      "id": "d2e3f4a5-b6c7-48d9-0e1f-2a3b4c5d6e71",
+      "name": "Is Admin?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const message=$json.message || {};\nconst text=String(message.text || '').trim();\nconst replyText=String(message.reply_to_message?.text || '');\nconst source=`${replyText}\\n${text}`;\nconst commandMatch=text.match(/^(approve|reject|confirm|decline)\\b/i); const noteMatch=text.match(/^note\\s+(.+)$/i);\nconst command=commandMatch ? commandMatch[1].toLowerCase() : noteMatch ? 'note' : '';\nconst command_type=['approve','reject'].includes(command) ? 'quote' : ['confirm','decline'].includes(command) ? 'payment' : command === 'note' ? 'note' : 'invalid';\nconst resume=(source.match(/SystemRef:\\s*(https?:\\/\\/\\S+)/i) || [,''])[1].replace(/[)\\]>,]+$/,'');\nconst sender=(source.match(/(?:Customer FB ID|Customer Sender ID):\\s*([^\\s<]+)/i) || [,''])[1];\nreturn [{json:{command,command_type,status:command === 'approve' ? 'approved' : command === 'reject' ? 'rejected' : command === 'confirm' ? 'confirmed' : command === 'decline' ? 'declined' : '',note:noteMatch ? noteMatch[1].trim() : '',resumeUrl:resume,sender_id:sender,admin_user_id:String(message.from?.id || ''),chat_id:String(message.chat?.id || '')}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        480
+      ],
+      "id": "e3f4a5b6-c7d8-49e0-1f2a-3b4c5d6e7f82",
+      "name": "Parse Admin Reply"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "t2",
+              "leftValue": "={{ $json.command_type }}",
+              "rightValue": "invalid",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        480
+      ],
+      "id": "f4a5b6c7-d8e9-40f1-2a3b-4c5d6e7f8a93",
+      "name": "Valid Command?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t3",
+                    "leftValue": "={{ $json.command_type }}",
+                    "rightValue": "quote",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t4",
+                    "leftValue": "={{ $json.command_type }}",
+                    "rightValue": "payment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Payment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "t5",
+                    "leftValue": "={{ $json.command_type }}",
+                    "rightValue": "note",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Note"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1344,
+        480
+      ],
+      "id": "a5b6c7d8-e9f0-41a2-3b4c-5d6e7f8a9b04",
+      "name": "Route Command Type"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.resumeUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({status:$json.status,admin_user_id:$json.admin_user_id,customer_sender_id:$json.sender_id}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        384
+      ],
+      "id": "b6c7d8e9-f0a1-42b3-4c5d-6e7f8a9b0c15",
+      "name": "Resume Quote Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.resumeUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({status:$json.status,admin_user_id:$json.admin_user_id,customer_sender_id:$json.sender_id}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        544
+      ],
+      "id": "c7d8e9f0-a1b2-43c4-5d6e-7f8a9b0c1d26",
+      "name": "Resume Payment Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({recipient:{id:$json.sender_id},messaging_type:'RESPONSE',message:{text:'ဝန်ထမ်းမှ မှတ်ချက်ပေးပါသည်ရှင်။\\n'+$json.note}}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1600,
+        704
+      ],
+      "id": "d8e9f0a1-b2c3-44d5-6e7f-8a9b0c1d2e37",
+      "name": "Send Note to Customer",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id || \"YOUR_CHAT_ID\" }}",
+        "text": "=Invalid command. Use approve/reject for orders, confirm/decline for payments, or note <text>.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        864
+      ],
+      "id": "e9f0a1b2-c3d4-45e6-7f8a-9b0c1d2e3f48",
+      "name": "Telegram Invalid Command",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "=Unauthorized admin sender.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        704
+      ],
+      "id": "f0a1b2c3-d4e5-46f7-8a9b-0c1d2e3f4a59",
+      "name": "Telegram Unauthorized",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "=Command received.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1856,
+        480
+      ],
+      "id": "a1b2c3d4-e5f6-47a8-9b0c-1d2e3f4a5b60",
+      "name": "Telegram Command Accepted",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Admin?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Admin?": {
+      "main": [
+        [
+          {
+            "node": "Parse Admin Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Admin Reply": {
+      "main": [
+        [
+          {
+            "node": "Valid Command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Command?": {
+      "main": [
+        [
+          {
+            "node": "Route Command Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram Invalid Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Command Type": {
+      "main": [
+        [
+          {
+            "node": "Resume Quote Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resume Payment Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Note to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Quote Workflow": {
+      "main": [
+        [
+          {
+            "node": "Telegram Command Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Payment Workflow": {
+      "main": [
+        [
+          {
+            "node": "Telegram Command Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Note to Customer": {
+      "main": [
+        [
+          {
+            "node": "Telegram Command Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5c7e9a1b-3d5f-7b9e-0d2f-4a6c8e1b3d57",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "R4xT8mN2pK6sQ9vL",
+  "tags": []
+}
