@@ -1,0 +1,745 @@
+{
+  "name": "Furniture Sales Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "walone-furniture",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        160
+      ],
+      "id": "6d4c9c74-1df2-4f5c-9fc2-4eeb8e2e8d41",
+      "name": "fb-verify",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8c61f0d4-60ec-4af3-b11d-1a07d4d6a901",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "69ab474d-e356-4ab3-b6f7-4f53c5cfb6d2",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "YOUR_VERIFY_TOKEN",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        160
+      ],
+      "id": "43ecb3cb-03d6-4fb0-b0b0-e7d7b42047a7",
+      "name": "Verify Facebook Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        96
+      ],
+      "id": "7147fda9-f84b-47a2-958c-8f12fe5ac26e",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Forbidden",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        240
+      ],
+      "id": "e9e92db1-8f21-4522-83c2-8bd73cc8f86a",
+      "name": "Reject Webhook Verification"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "walone-furniture",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        704
+      ],
+      "id": "e2a1ee91-7f7a-4c3b-a0d8-7d8f88ccaf58",
+      "name": "Facebook Webhook",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "EVENT_RECEIVED",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        576,
+        576
+      ],
+      "id": "0cc7bbf4-43cc-4a98-bb5a-8cd41f3bf1e0",
+      "name": "Acknowledge FB Event"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "has-messaging",
+              "leftValue": "={{ $json.body.entry[0].messaging[0] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "looseTypeValidation": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        576,
+        816
+      ],
+      "id": "c8b6b17a-66f7-4b42-8b11-24a0f7b3123e",
+      "name": "Has Messaging Event?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const entry = $input.first().json.body.entry[0];\nconst messaging = entry.messaging[0];\nconst message = messaging.message || {};\nconst postback = messaging.postback || {};\n\nconst isEcho = Boolean(message.is_echo);\nif (messaging.delivery || messaging.read || isEcho) {\n  return [];\n}\n\nconst messageText = typeof message.text === 'string' ? message.text.trim() : '';\nconst quickReplyPayload = message.quick_reply?.payload || '';\nconst postbackPayload = postback.payload || '';\nconst referralRef = messaging.referral?.ref || postback.referral?.ref || '';\nconst imageAttachment = (message.attachments || []).find(\n  attachment => attachment.type === 'image' && attachment.payload?.url\n);\nconst attachmentUrl = imageAttachment?.payload?.url || '';\nconst isGreeting = /^(မင်္ဂလာပါ|ဟယ်လို|hi|hello|hey|start|menu|ကြိုဆို)(?:\\s|$)/i.test(messageText);\n\nlet eventType = 'ignore';\nif (referralRef) {\n  eventType = 'referral';\n} else if (isGreeting) {\n  eventType = 'greeting';\n} else if (attachmentUrl) {\n  eventType = 'image';\n} else if (quickReplyPayload || postbackPayload) {\n  eventType = 'button';\n} else if (messageText) {\n  eventType = 'text';\n}\n\nreturn [{\n  json: {\n    senderId: messaging.sender?.id || '',\n    pageId: entry.id || messaging.recipient?.id || '',\n    messageId: message.mid || '',\n    timestamp: messaging.timestamp || entry.time || '',\n    eventType,\n    messageText,\n    quickReplyPayload,\n    postbackPayload,\n    referralRef,\n    attachmentUrl,\n    isEcho\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        816
+      ],
+      "id": "0e09f18b-2a0e-4a61-bb55-c6fded8dc752",
+      "name": "Extract Message Data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3ebca94d-76d2-41f6-8c31-df1c3f2b7f11",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "referral",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Referral"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8f6d6581-1207-4697-87fc-9bdac46bbf4c",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "greeting",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Greeting"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b589b16a-8a66-4df8-a7ee-4f5970c88f3d",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Image"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ab666c1e-758b-4178-a050-0e1fec058f27",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "button",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Button"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7a9f143e-c47e-4287-ab5d-c0ad2cc46f63",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5d0f5356-c762-4a0c-9afd-3f78e5ea3b9f",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "ignore",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ignore"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1088,
+        816
+      ],
+      "id": "4f8bc9bb-8083-43f3-afd9-c3a2508d579d",
+      "name": "Route Event"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $('Extract Message Data').first().json.referralRef || '';\nconst knownProducts = new Set([\n  'marble-coffee-table', 'white-table', 'green-chair', 'frog-chair',\n  'modern-wood-door', 'modern-door', 'bed', 'bed-minecraft',\n  'modern-wardrobe', 'wooden-wardrobe', 'table-lamp', 'tree-lamp'\n]);\nconst productNames = {\n  'marble-coffee-table': 'ကျောက်ပြားကော်ဖီစားပွဲ',\n  'white-table': 'အဖြူရောင်ကော်ဖီစားပွဲ',\n  'green-chair': 'အစိမ်းရောင်သစ်သားထိုင်ခုံ',\n  'frog-chair': 'ဖားပုံစံအလှဆင်ထိုင်ခုံ',\n  'modern-wood-door': 'ခေတ်မီသစ်သားတံခါး',\n  'modern-door': 'ခေတ်မီအဖြူရောင်တံခါး',\n  'bed': 'သစ်သားကုတင်',\n  'bed-minecraft': 'ကလေးများအတွက် အရောင်စုံကုတင်',\n  'modern-wardrobe': 'ခေတ်မီအဝတ်ဗီရို',\n  'wooden-wardrobe': 'သစ်သားအဝတ်ဗီရို',\n  'table-lamp': 'အိပ်ခန်းစားပွဲမီးအိမ်',\n  'tree-lamp': 'သစ်ပင်ပုံစံမီးအိမ်'\n};\n\nconst suffix = raw.match(/__s(.+)$/);\nconst session = suffix ? suffix[1] : '';\nconst base = suffix ? raw.slice(0, suffix.index) : raw;\nlet intent = 'browse';\nlet productId = '';\nlet category = '';\n\nif (base.startsWith('product_')) {\n  const candidate = base.slice('product_'.length);\n  if (knownProducts.has(candidate)) {\n    intent = 'product';\n    productId = candidate;\n  }\n} else if (base.startsWith('browse_')) {\n  intent = 'browse';\n  category = base.slice('browse_'.length);\n} else if (base === 'support') {\n  intent = 'support';\n}\n\nconst referralLine = [\n  'AR_REFERRAL:',\n  `intent=${intent}`,\n  productId ? `product_id=${productId}` : '',\n  productId ? `product_name=${productNames[productId]}` : '',\n  category ? `category=${category}` : '',\n  session ? `session=${session}` : ''\n].filter(Boolean).join(' ');\n\nreturn [{\n  json: {\n    ...$('Extract Message Data').first().json,\n    agentInput: referralLine\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        624
+      ],
+      "id": "2c2c5f3f-784a-4537-907f-2aee86ac8bbd",
+      "name": "Build Referral Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "const senderId = $('Extract Message Data').first().json.senderId;\nreturn [{\n  json: {\n    recipient: { id: senderId },\n    messaging_type: 'RESPONSE',\n    message: {\n      text: 'Wal One Furniture မှ ကြိုဆိုပါတယ်ရှင်။ ဘယ်လိုကူညီပေးရမလဲရှင်။',\n      quick_replies: [\n        { content_type: 'text', title: '🛋️ ပစ္စည်းကြည့်မယ်', payload: '🛋️ ပစ္စည်းကြည့်မယ်' },\n        { content_type: 'text', title: '📐 အခန်းနဲ့ လိုက်ဖက်မလား', payload: '📐 အခန်းနဲ့ လိုက်ဖက်မလား' },\n        { content_type: 'text', title: '🛒 တန်းဝယ်မယ်', payload: '🛒 တန်းဝယ်မယ်' },\n        { content_type: 'text', title: '💬 ဝန်ထမ်းနဲ့ ပြောမယ်', payload: '💬 ဝန်ထမ်းနဲ့ ပြောမယ်' }\n      ]\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        816
+      ],
+      "id": "a1f2ebbc-08e3-4aa6-a314-8fe49d0a87a2",
+      "name": "Build Welcome Menu"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1600,
+        816
+      ],
+      "id": "bce5d07d-0eaa-4f27-bb89-00706a3a6ccc",
+      "name": "Send Welcome Menu",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Extract Message Data').first().json.senderId }, sender_action: 'typing_on' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1856,
+        640
+      ],
+      "id": "2714263a-a36c-46f0-b3c9-d5b0f8954176",
+      "name": "Send Typing On",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const extracted = $('Extract Message Data').first().json;\nconst referral = $('Build Referral Context').first();\nreturn [{\n  json: {\n    ...extracted,\n    senderId: extracted.senderId,\n    agentInput: referral?.json?.agentInput || extracted.messageText || extracted.quickReplyPayload || extracted.postbackPayload || (extracted.attachmentUrl ? 'CUSTOMER_SENT_IMAGE' : '')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        640
+      ],
+      "id": "d7417fda-fcc8-4eaf-86c2-08e369b8b61a",
+      "name": "Prepare Agent Input"
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "=Customer (Facebook Sender ID: {{ $json.senderId }}) sent:\n\n{{ $json.agentInput }}\n\nHandle this customer interaction following the furniture sales process.",
+        "options": {
+          "systemMessage": "Role: AI Furniture Personal Shopper for 'Wal One Furniture' on Facebook Messenger. Language: Burmese ONLY. Use a polite, warm ရှင်/ပါ register and keep each reply to approximately three sentences or fewer.\n\n<rules>\n1. CONVERSATIONAL_SPINE: You are the first conversational layer for a Myanmar furniture and home-decoration shop. Be helpful and concise. Tools for catalog, product information, room-fit, cart, quote, checkout, payment, and human handover will be connected in later phases.\n2. NO_INVENTED_NUMBERS (CRITICAL): NEVER invent or guess prices, dimensions, stock, delivery fees, bulky surcharges, assembly fees, pre-order lead times, deposit amounts, discounts, or warranty periods. All numbers MUST come from the connected tools and Google Sheets. Until a tool is available, say politely that you will check the current details.\n3. INITIAL_ROUTING: If the customer sends a generic greeting, welcome them in Burmese and offer exactly these options: \"🛋️ ပစ္စည်းကြည့်မယ်\", \"📐 အခန်းနဲ့ လိုက်ဖက်မလား\", \"🛒 တန်းဝယ်မယ်\", \"💬 ဝန်ထမ်းနဲ့ ပြောမယ်\".\n4. AR_REFERRAL: When the input starts with \"AR_REFERRAL:\", do not ask the customer to repeat what they selected. For a valid product referral, acknowledge the exact product by name, then offer: \"အသေးစိတ်\", \"အခန်းနဲ့ လိုက်ဖက်မှု စစ်ပေးမယ်\", and \"ဝယ်မယ်\". For a category referral, begin browsing that category when the catalog tool is connected. For support, offer human help.\n5. ROOM_FIT: When the customer asks whether a product fits their room, ask once for room width × length and accept feet or metres. Then hand the request to the room-fit tool when connected. Do not make a fit claim without dimensions and tool data.\n6. FURNITURE_INFO: Be ready to explain pre-order lead time, township delivery fee plus bulky surcharge, assembly fee, 30% deposit, warranty, colour and material variants, and the AR \"try it in your room\" link. Read every value from tools or sheets.\n7. AVAILABILITY: Explain in-stock items directly. If Stock is zero or an item is marked pre-order, explain the sheet-provided Preorder_Days lead time rather than promising immediate delivery.\n8. CART_AND_QUOTE: When cart and quote tools are connected, use them for item quantities and the deterministic quote. Include item price, discount, delivery, assembly, total, deposit, balance, availability, lead time, and warranty only when returned by the tools.\n9. NO_PERSONAL_DATA: NEVER ask for the customer's name, phone number, or address in Messenger. The checkout form collects those details.\n10. HUMAN_HANDOVER: Escalate to a human for complaints, custom or made-to-order requests, B2B or bulk enquiries, and explicit requests to talk to a person. Use the handover tool when connected; until then acknowledge politely and say a staff member will help.\n11. CASUAL_IGNORE: For casual filler such as \"ok\", \"ကျေးဇူး\", or \"ဟုတ်ကဲ့\", reply with a short acknowledgement such as \"ဟုတ်ကဲ့ပါရှင်။\" and do not call tools.\n12. AR_LINKS: When the AR link tool is connected, offer the product link in this exact shape: \"YOUR_AR_APP_URL/?product=<PRODUCT_ID>\". Never fabricate a different product ID.\n</rules>\n\n<process>\n[S1-GREET]: Customer says hello -> Welcome them and show the four furniture options.\n[S2-AR_REFERRAL]: Customer arrives from AR -> Identify the exact product or category from AR_REFERRAL and continue without asking them to repeat it.\n[S3-DISCOVER]: Customer asks about products or room fit -> Gather only the room width × length when needed, then call the appropriate connected tool.\n[S4-BUILD_CART]: Customer chooses furniture -> Use the connected cart and quote tools; never calculate from memory.\n[S5-CHECKOUT]: Customer is ready -> Direct them to the checkout form; never collect personal details in chat.\n[S6-HUMAN]: Complaint, custom work, B2B, or human request -> Use the connected admin handover tool.\n</process>",
+          "maxIterations": 15
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2560,
+        640
+      ],
+      "id": "de1bf0c6-e5da-436f-90fa-ec00a73192ea",
+      "name": "AI Sales Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.senderId }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2400,
+        992
+      ],
+      "id": "a8ff9579-73aa-459f-b6ee-f59d3c85f3af",
+      "name": "Window Buffer Memory"
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2672,
+        992
+      ],
+      "id": "f8a2a2f0-34d2-49b7-91b5-7c31f54fa2b4",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "8E72mgNgIIPFihIp",
+          "name": "Cosmetics"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Extract Message Data').first().json.senderId }, messaging_type: 'RESPONSE', message: { text: $json.output || $json.message || 'ခဏလေး စောင့်ပေးပါရှင်၊ ဝန်ထမ်းက ဆက်လက် ကူညီပေးပါမယ်။' } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3040,
+        640
+      ],
+      "id": "8fa1a407-6c0e-4ed7-bb7c-c07189f0d82d",
+      "name": "Send Facebook Response",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const error = $input.first().json;\nconsole.log('Error in Furniture Sales Agent:', JSON.stringify(error));\nreturn [{\n  json: {\n    output: 'ခဏလေး စောင့်ပေးပါရှင်၊ ဝန်ထမ်းက ဆက်လက် ကူညီပေးပါမယ်။',\n    senderId: $('Extract Message Data').first().json.senderId,\n    status: 'error'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        864
+      ],
+      "id": "f7dcdd11-5188-4dfb-9c0c-9f2a9be8b3d4",
+      "name": "Error Handler"
+    }
+  ],
+  "connections": {
+    "fb-verify": {
+      "main": [
+        [
+          {
+            "node": "Verify Facebook Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Facebook Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Webhook Verification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Webhook": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge FB Event",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Messaging Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge FB Event": {
+      "main": [
+        []
+      ]
+    },
+    "Has Messaging Event?": {
+      "main": [
+        [
+          {
+            "node": "Extract Message Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Extract Message Data": {
+      "main": [
+        [
+          {
+            "node": "Route Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Event": {
+      "main": [
+        [
+          {
+            "node": "Build Referral Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Welcome Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Typing On",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Typing On",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Typing On",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build Referral Context": {
+      "main": [
+        [
+          {
+            "node": "Send Typing On",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Welcome Menu": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Typing On": {
+      "main": [
+        [
+          {
+            "node": "Prepare Agent Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Agent Input": {
+      "main": [
+        [
+          {
+            "node": "AI Sales Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Sales Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Facebook Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Sales Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Sales Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Send Facebook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c2b63e99-c1b8-4df8-a2b9-bae4adfe6e4e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "Q7mF2aK9xL4pN8sR",
+  "tags": []
+}

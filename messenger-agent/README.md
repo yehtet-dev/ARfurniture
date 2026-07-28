@@ -89,7 +89,7 @@ flowchart TB
 
 - **P1 — Data model & contracts — Done:** schema documentation, AR contract, and
   sample CSV data.
-- **P2 — Main agent workflow — Planned:** Facebook GET verification, POST
+- **P2 — Main agent workflow — Done:** Facebook GET verification, POST
   messaging webhook, Gemini agent, Burmese routing, and response handling.
 - **P3 — Catalog carousel + product info/room-fit tools — Planned:** category
   browsing, product details, dimensions, and room-fit guidance.
@@ -131,3 +131,27 @@ Phase 1 setup is documented in:
 
 Replace every sample value with the shop owner's approved catalog and fee data
 before connecting the later-phase workflows.
+
+## Workflows
+
+| Workflow | Purpose | Phase |
+| --- | --- | --- |
+| [`Furniture Sales Agent.json`](workflows/Furniture%20Sales%20Agent.json) | Facebook verification and messaging webhooks, event normalization, referral routing, Burmese welcome menu, typing indicator, Gemini agent, memory, and Messenger response | P2 |
+
+The P2 file is intentionally the conversational spine. P3–P6 will add the
+catalog carousel, product information and room-fit, cart and quote, checkout,
+payment verification, Telegram admin, handover, and AR lead tools as
+`toolWorkflow` nodes to this same `Furniture Sales Agent.json` file. The agent
+already leaves room in its layout for those tool nodes.
+
+### Webhook setup
+
+1. Import `workflows/Furniture Sales Agent.json` into the same n8n instance used
+   for the later phases.
+2. Configure the Facebook Graph API credential on the HTTP Request nodes and
+   replace the `YOUR_PAGE_ACCESS_TOKEN` placeholder through the approved
+   deployment configuration.
+3. Configure the Facebook Page webhook callback URL using the n8n webhook path
+   `walone-furniture`.
+4. Set Facebook's verify token to the same value as `YOUR_VERIFY_TOKEN` in the
+   GET verification node, then subscribe the Page to messaging events.
