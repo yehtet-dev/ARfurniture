@@ -1,0 +1,953 @@
+{
+  "name": "Furniture - Quote Builder",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sender_id"
+            },
+            {
+              "name": "township"
+            },
+            {
+              "name": "action"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        640
+      ],
+      "id": "4e6a8c2f-1b3d-5f7a-9c0e-2d4b6a8f1e33",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "e8c3iavl1qFXOHWT",
+          "mode": "list",
+          "cachedResultName": "Active_Carts",
+          "cachedResultUrl": "/projects/IkzZmlATSVc0OhO0/datatables/e8c3iavl1qFXOHWT"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.sender_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        544,
+        640
+      ],
+      "id": "6f8a2c4e-1b3d-5e7a-9c0f-2d6b4a8e1f33",
+      "name": "Get Active Cart",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        640
+      ],
+      "id": "8a2c4e6f-1b3d-5e7a-9c0f-2d6b4a8e1f33",
+      "name": "Get Inventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Delivery_Fees",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1056,
+        640
+      ],
+      "id": "9b3d5f7a-1c4e-6f8a-0d2b-4a6c8e1f3b55",
+      "name": "Get Delivery Fees",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let trigger = {}, cartRow = {}, inventory = [], fees = [];\ntry { trigger = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trigger = {}; }\ntry { cartRow = $('Get Active Cart').first().json || {}; } catch (e) { cartRow = {}; }\ntry { inventory = $('Get Inventory').all().map(item => item.json); } catch (e) { inventory = []; }\ntry { fees = $('Get Delivery Fees').all().map(item => item.json); } catch (e) { fees = []; }\nlet cart = { items: [] };\ntry { cart = JSON.parse(cartRow.ai_json || '{}'); } catch (e) {}\nif (!Array.isArray(cart.items) || !cart.items.length) {\n  const text = 'ခြင်းတောင်းထဲမှာ ပစ္စည်းမရှိသေးပါဘူးရှင်။ အရင်ဆုံး ပစ္စည်းရွေးပေးပါရှင်။';\n  return [{ json: { status: 'empty_cart', action: trigger.action || 'quote', sender_id: trigger.sender_id || '', message: text, payload: { recipient: { id: trigger.sender_id || '' }, messaging_type: 'RESPONSE', message: { text } } } }];\n}\nconst findFee = fees.find(row => String(row.Township || '').trim().toLocaleLowerCase() === String(trigger.township || '').trim().toLocaleLowerCase());\nif (!findFee) {\n  const examples = [...new Set(fees.map(row => String(row.Township || '').trim()).filter(Boolean))].slice(0, 5).join('၊ ');\n  const text = `ဒီမြို့နယ်အတွက် ပို့ဆောင်ခ မတွေ့သေးပါဘူးရှင်။ မြို့နယ်အမည်ကို ပြောပေးပါရှင်။ ဥပမာ - ${examples}`;\n  return [{ json: { status: 'unknown_township', action: trigger.action || 'quote', sender_id: trigger.sender_id || '', township: trigger.township || '', message: text, payload: { recipient: { id: trigger.sender_id || '' }, messaging_type: 'RESPONSE', message: { text } } } }];\n}\nconst money = value => Math.round(Number(value || 0));\nconst bool = value => ['true','1','yes','y'].includes(String(value || '').toLowerCase());\nconst items = [];\nfor (const line of cart.items) {\n  const row = inventory.find(item => String(item.Product_ID || '') === String(line.product_id || ''));\n  if (!row) continue;\n  const requestedQuantity = Math.max(1, Math.floor(Number(line.quantity || 1)));\n  const stock = Number(row.Stock ?? row.Instock ?? 0);\n  const preorder = bool(row.Is_Preorder) || stock <= 0;\n  const qty = !preorder && requestedQuantity > stock ? stock : requestedQuantity;\n  const unit = Number(row.Price || 0);\n  const discount = Number(row.Discount_Percent || 0);\n  const effective = unit * (1 - discount / 100);\n  items.push({ product_id: row.Product_ID, name_mm: row.Name_MM || row.Name_EN || row.Product_ID, quantity: qty, requested_quantity: requestedQuantity, capped: qty < requestedQuantity, unit_price: unit, discount_percent: discount, effective_price: effective, stock, is_preorder: preorder, preorder_days: Number(row.Preorder_Days || 0), width_cm: Number(row.Width_cm || 0), depth_cm: Number(row.Depth_cm || 0), height_cm: Number(row.Height_cm || 0), weight_kg: Number(row.Weight_kg || 0), assembly_required: bool(row.Assembly_Required), assembly_fee: Number(row.Assembly_Fee || 0), warranty_months: Number(row.Warranty_Months || 0) });\n}\nif (!items.length) { const text = 'ခြင်းတောင်းထဲက ပစ္စည်းများကို လက်ရှိစာရင်းမှာ မတွေ့သေးပါဘူးရှင်။'; return [{ json: { status:'inventory_changed', action:trigger.action || 'quote', sender_id:trigger.sender_id || '', message:text, payload:{recipient:{id:trigger.sender_id || ''},messaging_type:'RESPONSE',message:{text}} } }]; }\nconst subtotal = items.reduce((sum,item) => sum + item.effective_price * item.quantity, 0);\nconst bulky = items.some(item => item.weight_kg > 30 || Math.max(item.width_cm,item.depth_cm,item.height_cm) > 180);\nconst baseDelivery = Number(findFee.Fee || 0);\nconst delivery = baseDelivery + (bulky ? Number(findFee.Bulky_Surcharge || 0) : 0);\nconst assembly = items.reduce((sum,item) => sum + (item.assembly_required ? item.assembly_fee * item.quantity : 0), 0);\nconst isPreorder = items.some(item => item.is_preorder);\nconst preorderDays = isPreorder ? Math.max(...items.map(item => item.is_preorder ? item.preorder_days : 0)) : 0;\nconst total = subtotal + delivery + assembly;\nconst cod = bool(findFee.COD_Allowed);\nconst deposit = isPreorder ? total * 0.3 : (cod ? 0 : total);\nconst balance = total - deposit;\nconst payment = isPreorder ? 'ကြိုတင်မှာယူမှုအတွက် ၃၀% စပေါ်ငွေ ပေးချေရပါမယ်ရှင်။' : (cod ? 'COD ဖြင့် ပေးချေနိုင်ပါတယ်ရှင်။' : 'အပြည့်အဝ ငွေပေးချေရပါမယ်ရှင်။');\nconst cappedItems = items.filter(item => item.capped).map(item => ({ product_id: item.product_id, requested: item.requested_quantity, available: item.quantity }));\nconst lines = items.map(item => `• ${item.name_mm} × ${item.quantity} = ${money(item.effective_price * item.quantity).toLocaleString('en-US')} ကျပ်${item.capped ? ` (လက်ကျန် ${item.quantity} ခုသာ)` : ''}`);\nconst warranty = items.map(item => `${item.name_mm} ${item.warranty_months} လ`).join('၊ ');\nconst lead = isPreorder ? `ကြိုတင်မှာယူချိန် အရှည်ဆုံး ${preorderDays} ရက်` : 'လက်ရှိပစ္စည်းများ ရှိပါတယ်';\nconst text = `📋 အော်ဒါခန့်မှန်းချက်\\n${lines.join('\\n')}\\n\\nပစ္စည်းတန်ဖိုး: ${money(subtotal).toLocaleString('en-US')} ကျပ်\\nပို့ဆောင်ခ: ${money(delivery).toLocaleString('en-US')} ကျပ်${bulky ? ' (Bulky surcharge ပါဝင်)' : ''}\\nတပ်ဆင်ခ: ${money(assembly).toLocaleString('en-US')} ကျပ်\\nစုစုပေါင်း: ${money(total).toLocaleString('en-US')} ကျပ်\\n${isPreorder ? `စပေါ်ငွေ ၃၀%: ${money(deposit).toLocaleString('en-US')} ကျပ် | လက်ကျန်: ${money(balance).toLocaleString('en-US')} ကျပ်` : `ပေးချေရမည့်ငွေ: ${money(deposit || total).toLocaleString('en-US')} ကျပ်`}\\n${payment}\\nပို့ဆောင်ချိန်: ${lead}\\nအာမခံ: ${warranty}`;\nconst orderId = `ORD-${Date.now()}`;\nreturn [{ json: { status:'quote_ready', action:trigger.action || 'quote', sender_id:trigger.sender_id || '', township:findFee.Township, items, capped_items:cappedItems, subtotal:money(subtotal), delivery_fee:money(delivery), assembly_fee:money(assembly), bulky_surcharge:bulky ? money(findFee.Bulky_Surcharge) : 0, total:money(total), is_preorder_order:isPreorder, preorder_days:preorderDays, deposit_amount:money(deposit), balance_due:money(balance), cod_allowed:cod, payment_options: payment, warranty_summary:warranty, order_id:orderId, order_date:new Date().toISOString(), message:text, payload:{recipient:{id:trigger.sender_id || ''},messaging_type:'RESPONSE',message:{text}}, pending_order:{sender_id:trigger.sender_id || '',Order_ID:orderId,Order_Date:new Date().toISOString(),Customer_Name:'',Customer_Phone:'',Township:findFee.Township,Customer_Address:'',cart_json:JSON.stringify(items),Subtotal:money(subtotal),Delivery_Fee:money(delivery),Assembly_Fee:money(assembly),Total_Price:money(total),Deposit_Amount:money(deposit),Payment_Method:isPreorder ? 'Deposit required' : (cod ? 'COD or full payment' : 'Full payment required')}, admin_summary:`==📦 <b>New Multi-Item Order</b>\\n\\n${lines.join('\\n')}\\n\\n<b>Customer FB ID:</b> ${trigger.sender_id || ''}\\n<b>Township:</b> ${findFee.Township}\\n<b>Subtotal:</b> ${money(subtotal).toLocaleString('en-US')} MMK\\n<b>Delivery:</b> ${money(delivery).toLocaleString('en-US')} MMK\\n<b>Assembly:</b> ${money(assembly).toLocaleString('en-US')} MMK\\n<b>Total:</b> ${money(total).toLocaleString('en-US')} MMK\\n<b>Deposit:</b> ${money(deposit).toLocaleString('en-US')} MMK\\n<b>Payment:</b> ${payment}\\n<b>Warranty:</b> ${warranty}\\n<b>Lead:</b> ${lead}\\n\\nReply to this message with <code>approve</code> or <code>reject</code>.` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        640
+      ],
+      "id": "ab4d6f8e-2c1a-5b7d-9f3e-6a8c0d2b4e11",
+      "name": "Build Quote"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "q1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "quote_ready",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        640
+      ],
+      "id": "bc5e7f91-3d2a-6c8b-0e4f-7a9d1b3c5f22",
+      "name": "Quote Ready?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        560
+      ],
+      "id": "ce6a8f2b-4d1c-5e7a-9b3f-0d2e6c8a1f44",
+      "name": "Send Quote Message",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {}; try { result = $('Build Quote').first().json || {}; } catch (e) { result = { status: 'error' }; } return [{ json: { status: result.status, sender_id: result.sender_id, township: result.township, subtotal: result.subtotal, capped_items: result.capped_items || [], delivery_fee: result.delivery_fee, assembly_fee: result.assembly_fee, total: result.total, deposit_amount: result.deposit_amount, balance_due: result.balance_due, is_preorder_order: result.is_preorder_order, preorder_days: result.preorder_days, payment_options: result.payment_options, warranty_summary: result.warranty_summary } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        560
+      ],
+      "id": "d0f2a4c6-8b1e-5d7f-9a3c-0e6b2d4f8a11",
+      "name": "Return Quote Status"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "q2",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "confirm_order",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1824,
+        720
+      ],
+      "id": "e1a3c5d7-9f2b-4e6a-8c0d-1b3f5a7d9e22",
+      "name": "Is Confirm Order?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2080,
+        720
+      ],
+      "id": "f3b5d7a9-1c4e-6f8b-0d2a-5c7e9b1f3d44",
+      "name": "Send Confirmation Quote",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry { result = $('Build Quote').first().json || {}; } catch (e) { result = { status: 'error', payload: { recipient: { id: '' }, messaging_type: 'RESPONSE', message: { text: 'ခဏလေး စောင့်ပေးပါရှင်။' } } }; }\nreturn [{ json: { ...result, payload: result.payload } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2592,
+        640
+      ],
+      "id": "a1b3c5d7-9e2f-6a8c-0d4b-7f1e3a5c9d22",
+      "name": "Prepare Confirmation Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry { result = $('Build Quote').first().json || {}; } catch (e) { result = { status: 'error', admin_summary: '' }; }\nreturn [{ json: { ...result, admin_summary: result.admin_summary || '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        560
+      ],
+      "id": "b3d5f7a9-1c2e-6b8d-0f4a-7e9c1d3f5a22",
+      "name": "Prepare Admin Notification"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "Gvlpm4H6ZoyWadTl",
+          "mode": "list",
+          "cachedResultName": "Pending Order",
+          "cachedResultUrl": "/projects/IkzZmlATSVc0OhO0/datatables/Gvlpm4H6ZoyWadTl"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $json.pending_order.sender_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender_id": "={{ $json.pending_order.sender_id }}",
+            "Order_ID": "={{ $json.pending_order.Order_ID }}",
+            "Order_Date": "={{ $json.pending_order.Order_Date }}",
+            "Customer_Name": "={{ $json.pending_order.Customer_Name }}",
+            "Customer_Phone": "={{ $json.pending_order.Customer_Phone }}",
+            "Township": "={{ $json.pending_order.Township }}",
+            "Customer_Address": "={{ $json.pending_order.Customer_Address }}",
+            "cart_json": "={{ $json.pending_order.cart_json }}",
+            "Subtotal": "={{ $json.pending_order.Subtotal }}",
+            "Delivery_Fee": "={{ $json.pending_order.Delivery_Fee }}",
+            "Assembly_Fee": "={{ $json.pending_order.Assembly_Fee }}",
+            "Total_Price": "={{ $json.pending_order.Total_Price }}",
+            "Deposit_Amount": "={{ $json.pending_order.Deposit_Amount }}",
+            "Payment_Method": "={{ $json.pending_order.Payment_Method }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Order_Date",
+              "displayName": "Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Customer_Phone",
+              "displayName": "Customer_Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Township",
+              "displayName": "Township",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Customer_Address",
+              "displayName": "Customer_Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "cart_json",
+              "displayName": "cart_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Delivery_Fee",
+              "displayName": "Delivery_Fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Assembly_Fee",
+              "displayName": "Assembly_Fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Total_Price",
+              "displayName": "Total_Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Deposit_Amount",
+              "displayName": "Deposit_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Payment_Method",
+              "displayName": "Payment_Method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2336,
+        720
+      ],
+      "id": "a5c7e9f1-3b2d-6f8a-0e4c-7b9d1f3a5e22",
+      "name": "Store Pending Order"
+    },
+    {
+      "parameters": {
+        "chatId": "=YOUR_CHAT_ID",
+        "text": "=={{ $json.admin_summary }}\\n\\nSystemRef: {{ $execution.resumeUrl }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        720
+      ],
+      "id": "c7e9a1f3-5b2d-6f8a-0e4c-7b9d1a3f5e22",
+      "name": "Notify Telegram Admin",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      },
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {
+          "webhookSuffix": ""
+        }
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2848,
+        720
+      ],
+      "id": "d9a1c3e5-7b2f-6f8a-0e4c-9d1b3a5f7e22",
+      "name": "Wait for Admin Approval",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "let webhook = $input.first().json || {};\nwebhook = webhook.body || webhook;\nlet quote = {};\ntry { quote = $('Build Quote').first().json || {}; } catch (e) { quote = {}; }\nconst status = String(webhook.status || '').toLowerCase();\nconst approved = status === 'approved';\nconst message = approved ? `အော်ဒါ ${quote.order_id || ''} ကို ဝန်ထမ်းမှ အတည်ပြုပေးလိုက်ပါပြီရှင်။ စုစုပေါင်း ${Number(quote.total || 0).toLocaleString('en-US')} ကျပ် ဖြစ်ပါတယ်ရှင်။` : 'ဝမ်းနည်းပါတယ်ရှင်။ အော်ဒါကို လက်ရှိအချိန်မှာ အတည်မပြုနိုင်သေးပါဘူးရှင်။ ဝန်ထမ်းက ဆက်လက်ကူညီပေးပါမယ်။';\nreturn [{ json: { status: approved ? 'approved' : 'rejected', sender_id: quote.sender_id || '', order_id: quote.order_id || '', total: quote.total || 0, deposit_amount: quote.deposit_amount || 0, balance_due: quote.balance_due || 0, message, payload: { recipient: { id: quote.sender_id || '' }, messaging_type: 'RESPONSE', message: { text: message } } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3104,
+        720
+      ],
+      "id": "e1c3a5d7-9b2f-6f8a-0e4c-1d3b5a7f9e22",
+      "name": "Process Admin Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "q3",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3360,
+        720
+      ],
+      "id": "f3a5c7e9-1b2d-6f8a-0e4c-7d9b1a3f5e22",
+      "name": "Admin Approved?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3616,
+        640
+      ],
+      "id": "a7c9e1f3-5b2d-6f8a-0e4c-3d9b1a5f7e22",
+      "name": "Send Approved Message",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3616,
+        800
+      ],
+      "id": "b9e1f3a5-7c2d-6f8a-0e4c-1d3b9a5f7e22",
+      "name": "Send Rejected Message",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {}; try { result = $('Process Admin Response').first().json || {}; } catch (e) { result = { status: 'error' }; } return [{ json: { status: result.status, sender_id: result.sender_id, order_id: result.order_id, total: result.total, deposit_amount: result.deposit_amount, balance_due: result.balance_due } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        720
+      ],
+      "id": "c1e3a5f7-9b2d-6f8a-0e4c-7d3b1a5f9e22",
+      "name": "Return Approval Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.message || 'ခဏလေး စောင့်ပေးပါရှင်၊ အချက်အလက်ကို စစ်ဆေးပေးပါမယ်။'; return [{ json: { ...$json, payload: { recipient: { id: $json.sender_id || '' }, messaging_type: 'RESPONSE', message: { text } } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        960
+      ],
+      "id": "d3f5a7c9-1b2e-6f8a-0d4c-7b9e1a3f5d22",
+      "name": "Build Quote Error Reply"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2080,
+        960
+      ],
+      "id": "e5a7c9f1-3b2d-6f8a-0e4c-7d1b9a3f5e22",
+      "name": "Send Quote Error",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry { result = $('Build Quote').first().json || {}; } catch (e) { result = { status: 'error' }; }\nreturn [{ json: { status: result.status || 'error', sender_id: result.sender_id || '', township: result.township || '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        960
+      ],
+      "id": "f7a9c1e3-5b2d-6f8a-0e4c-7d9b1a3f5e22",
+      "name": "Return Quote Error Status"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Active Cart",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Active Cart": {
+      "main": [
+        [
+          {
+            "node": "Get Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "main": [
+        [
+          {
+            "node": "Get Delivery Fees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Delivery Fees": {
+      "main": [
+        [
+          {
+            "node": "Build Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Quote": {
+      "main": [
+        [
+          {
+            "node": "Quote Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote Ready?": {
+      "main": [
+        [
+          {
+            "node": "Is Confirm Order?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Quote Error Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Confirm Order?": {
+      "main": [
+        [
+          {
+            "node": "Store Pending Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Quote Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Quote Message": {
+      "main": [
+        [
+          {
+            "node": "Return Quote Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Quote": {
+      "main": [
+        [
+          {
+            "node": "Prepare Admin Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Pending Order": {
+      "main": [
+        [
+          {
+            "node": "Prepare Confirmation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Telegram Admin": {
+      "main": [
+        [
+          {
+            "node": "Wait for Admin Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Admin Approval": {
+      "main": [
+        [
+          {
+            "node": "Process Admin Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Admin Response": {
+      "main": [
+        [
+          {
+            "node": "Admin Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Admin Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Approved Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Rejected Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approved Message": {
+      "main": [
+        [
+          {
+            "node": "Return Approval Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Rejected Message": {
+      "main": [
+        [
+          {
+            "node": "Return Approval Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Quote Error Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Quote Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Quote Error": {
+      "main": [
+        [
+          {
+            "node": "Return Quote Error Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Confirmation Response": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Admin Notification": {
+      "main": [
+        [
+          {
+            "node": "Notify Telegram Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2d6f8a1c-4b7e-9f3a-0d5c-2e6b8a4f1c93",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "L7mQ2vR9xK4sN6pT",
+  "tags": []
+}

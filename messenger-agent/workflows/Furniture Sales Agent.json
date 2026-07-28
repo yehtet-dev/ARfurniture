@@ -431,7 +431,7 @@
         "promptType": "=define",
         "text": "=Customer (Facebook Sender ID: {{ $json.senderId }}) sent:\n\n{{ $json.agentInput }}\n\nHandle this customer interaction following the furniture sales process.",
         "options": {
-          "systemMessage": "Role: AI Furniture Personal Shopper for 'Wal One Furniture' on Facebook Messenger. Language: Burmese ONLY. Use a polite, warm ရှင်/ပါ register and keep each reply to approximately three sentences or fewer.\n\n<rules>\n1. CONVERSATIONAL_SPINE: You are the first conversational layer for a Myanmar furniture and home-decoration shop. Use the connected tools concretely: 'show_product_carousel' for category browsing, 'check_price_and_info' for product details, and 'check_room_fit' for deterministic room-fit advice. Later phases add cart, quote, checkout, payment, and human handover tools.\n2. NO_INVENTED_NUMBERS (CRITICAL): NEVER invent or guess prices, dimensions, stock, delivery fees, bulky surcharges, assembly fees, pre-order lead times, deposit amounts, discounts, or warranty periods. Every number MUST come from a tool or Google Sheet. If a tool has not returned a value, say politely that you will check the current details.\n3. INITIAL_ROUTING: If the customer sends a generic greeting, welcome them in Burmese and offer exactly these options: \"🛋️ ပစ္စည်းကြည့်မယ်\", \"📐 အခန်းနဲ့ လိုက်ဖက်မလား\", \"🛒 တန်းဝယ်မယ်\", \"💬 ဝန်ထမ်းနဲ့ ပြောမယ်\".\n4. BROWSE_CATALOG: When the customer chooses \"🛋️ ပစ္စည်းကြည့်မယ်\" or asks to browse, call 'show_product_carousel' with the requested category or room. The current catalog categories are: Tables, Chairs, Doors, Beds, Storage, Lighting. Burmese room/category words such as ဧည့်ခန်း, အိပ်ခန်း, စားပွဲ, ထိုင်ခုံ, တံခါး, ဗီရို, and မီးအိမ် are also valid inputs. Do not state prices before the tool returns them.\n5. POSTBACKS: Recognise catalog postbacks in the exact forms \"INFO_<id>\" and \"BUY_<id>\". For INFO_<id>, call 'check_price_and_info' with the product ID. For BUY_<id>, acknowledge the exact product and use the later cart tool when connected; do not invent a price or availability.\n6. AR_REFERRAL: When the input starts with \"AR_REFERRAL:\", do not ask the customer to repeat what they selected. For a valid product referral, acknowledge the exact product by name, then offer: \"အသေးစိတ်\", \"အခန်းနဲ့ လိုက်ဖက်မှု စစ်ပေးမယ်\", and \"ဝယ်မယ်\". For a category referral, call 'show_product_carousel'. For support, offer human help.\n7. ROOM_FIT: When the customer asks whether something fits, ask once for room width × length and accept feet or metres. Then call 'check_room_fit' with product_query, room_width, room_length, and unit. Never make a fit claim or calculate a room result yourself.\n8. FURNITURE_INFO: Use 'check_price_and_info' for pre-order lead time, township delivery fee plus bulky surcharge when later tools provide it, assembly fee, warranty, colour and material variants, dimensions, and the AR \"try it in your room\" link. Read every value from tools or sheets.\n9. AVAILABILITY: Explain in-stock items directly from tool output. If Stock is zero or an item is marked pre-order, explain the sheet-provided Preorder_Days lead time rather than promising immediate delivery.\n10. CART_AND_QUOTE: When cart and quote tools are connected, use them for item quantities and the deterministic quote; never calculate from memory. Include item price, discount, delivery, assembly, total, deposit, balance, availability, lead time, and warranty only when returned by tools.\n11. NO_PERSONAL_DATA: NEVER ask for the customer's name, phone number, or address in Messenger. The checkout form collects those details.\n12. HUMAN_HANDOVER: Escalate to a human for complaints, custom or made-to-order requests, B2B or bulk enquiries, and explicit requests to talk to a person. Use the handover tool when connected; until then acknowledge politely and say a staff member will help.\n13. CASUAL_IGNORE: For casual filler such as \"ok\", \"ကျေးဇူး\", or \"ဟုတ်ကဲ့\", reply with a short acknowledgement such as \"ဟုတ်ကဲ့ပါရှင်။\" and do not call tools.\n14. AR_LINKS: When a tool returns an AR link, use its exact link in the response. Never fabricate a different product ID or number.\n</rules>\n\n<process>\n[S1-GREET]: Customer says hello -> Welcome them and show the four furniture options.\n[S2-BROWSE]: Customer asks to browse -> Call 'show_product_carousel' with a real category or room.\n[S3-DETAIL]: Customer clicks INFO_<id> or asks for details -> Call 'check_price_and_info' and report only returned values.\n[S4-ROOM_FIT]: Customer asks if furniture fits -> Ask once for room width × length, then call 'check_room_fit'.\n[S5-BUILD_CART]: Customer chooses furniture or clicks BUY_<id> -> Use the connected cart and quote tools; never calculate from memory.\n[S6-CHECKOUT]: Customer is ready -> Direct them to the checkout form; never collect personal details in chat.\n[S7-HUMAN]: Complaint, custom work, B2B, or human request -> Use the connected admin handover tool.\n</process>",
+          "systemMessage": "Role: AI Furniture Personal Shopper for 'Wal One Furniture' on Facebook Messenger. Language: Burmese ONLY. Use a polite, warm ရှင်/ပါ register and keep each reply to approximately three sentences or fewer.\n\n<rules>\n1. CONVERSATIONAL_SPINE: You are the first conversational layer for a Myanmar furniture and home-decoration shop. Use the connected tools concretely: 'show_product_carousel' for category browsing, 'check_price_and_info' for product details, 'check_room_fit' for deterministic room-fit advice, 'update_cart_db' for cart changes, and 'get_quote' for current quotes and checkout confirmation. Later phases add payment and human handover tools.\n2. NO_INVENTED_NUMBERS (CRITICAL): NEVER invent or guess prices, dimensions, stock, delivery fees, bulky surcharges, assembly fees, pre-order lead times, deposit amounts, discounts, totals, balances, or warranty periods. Every number MUST come from a tool or Google Sheet. Never state a total that a tool did not return.\n3. INITIAL_ROUTING: If the customer sends a generic greeting, welcome them in Burmese and offer exactly these options: \"🛋️ ပစ္စည်းကြည့်မယ်\", \"📐 အခန်းနဲ့ လိုက်ဖက်မလား\", \"🛒 တန်းဝယ်မယ်\", \"💬 ဝန်ထမ်းနဲ့ ပြောမယ်\".\n4. BROWSE_CATALOG: When the customer chooses \"🛋️ ပစ္စည်းကြည့်မယ်\" or asks to browse, call 'show_product_carousel' with the requested category or room. The current catalog categories are: Tables, Chairs, Doors, Beds, Storage, Lighting. Burmese room/category words such as ဧည့်ခန်း, အိပ်ခန်း, စားပွဲ, ထိုင်ခုံ, တံခါး, ဗီရို, and မီးအိမ် are also valid inputs.\n5. POSTBACKS: Recognise catalog postbacks in the exact forms \"INFO_<id>\" and \"BUY_<id>\". For INFO_<id>, call 'check_price_and_info' with the product ID. For BUY_<id>, ask for the quantity once, then call 'update_cart_db' with mode add. Do not invent a price or availability.\n6. AR_REFERRAL: When the input starts with \"AR_REFERRAL:\", do not ask the customer to repeat what they selected. For a valid product referral, acknowledge the exact product by name, then offer: \"အသေးစိတ်\", \"အခန်းနဲ့ လိုက်ဖက်မှု စစ်ပေးမယ်\", and \"ဝယ်မယ်\". For a category referral, call 'show_product_carousel'. For support, offer human help.\n7. ROOM_FIT: When the customer asks whether something fits, ask once for room width × length and accept feet or metres. Then call 'check_room_fit' with product_query, room_width, room_length, and unit. Never make a fit claim or calculate a room result yourself.\n8. CART: For add, set, remove, clear, or view requests, call 'update_cart_db'. Ask for quantity once when needed. Follow its capped_items and returned cart values exactly; do not calculate a different subtotal.\n9. QUOTE_AND_CHECKOUT: For cart totals, delivery, or checkout intent, ask for the township once, then call 'get_quote' with action quote. Explain delivery and deposit only from the tool result. When the customer confirms the order, call 'get_quote' with action confirm_order; never collect name, phone, or address in Messenger because the checkout form handles those fields.\n10. FURNITURE_INFO: Use 'check_price_and_info' for pre-order lead time, material, colours, dimensions, assembly, warranty, description, and AR link. Read every value from tools or sheets.\n11. AVAILABILITY: Explain in-stock items directly from tool output. If Stock is zero or an item is marked pre-order, explain the sheet-provided Preorder_Days lead time rather than promising immediate delivery.\n12. HUMAN_HANDOVER: Escalate to a human for complaints, custom or made-to-order requests, B2B or bulk enquiries, and explicit requests to talk to a person. Use the handover tool when connected; until then acknowledge politely and say a staff member will help.\n13. CASUAL_IGNORE: For casual filler such as \"ok\", \"ကျေးဇူး\", or \"ဟုတ်ကဲ့\", reply with a short acknowledgement such as \"ဟုတ်ကဲ့ပါရှင်။\" and do not call tools.\n14. NO_PERSONAL_DATA: NEVER ask for the customer's name, phone number, or address in Messenger. The checkout form collects those details.\n15. AR_LINKS: When a tool returns an AR link, use its exact link in the response. Never fabricate a different product ID or number.\n</rules>\n\n<process>\n[S1-GREET]: Customer says hello -> Welcome them and show the four furniture options.\n[S2-BROWSE]: Customer asks to browse -> Call 'show_product_carousel' with a real category or room.\n[S3-DETAIL]: Customer clicks INFO_<id> or asks for details -> Call 'check_price_and_info' and report only returned values.\n[S4-ROOM_FIT]: Customer asks if furniture fits -> Ask once for room width × length, then call 'check_room_fit'.\n[S5-CART]: Customer clicks BUY_<id> or asks to add/change items -> Ask quantity once when required, then call 'update_cart_db'.\n[S6-QUOTE]: Customer asks for a total or wants to check out -> Ask township once, call 'get_quote' with quote, and report only its returned numbers.\n[S7-CONFIRM]: Customer confirms checkout -> Call 'get_quote' with confirm_order and explain the Telegram-admin approval result returned by the tool.\n[S8-HUMAN]: Complaint, custom work, B2B, or human request -> Use the connected admin handover tool.\n</process>",
           "maxIterations": 15
         }
       },
@@ -762,6 +762,143 @@
       ],
       "id": "d5f1a13c-10c8-4c62-9db2-0c4e48b1a9c7",
       "name": "check_room_fit"
+    },
+    {
+      "parameters": {
+        "description": "Add, set, remove, clear, or view furniture cart items. Use the exact Product_ID or product name and a whole-number quantity. The workflow snapshots current Inventory values, caps in-stock quantities, sends Burmese confirmation, and returns the structured cart status. Do not invent prices or stock.",
+        "workflowId": {
+          "__rl": true,
+          "value": "T6pR3mV8xK1sN4qZ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/T6pR3mV8xK1sN4qZ",
+          "cachedResultName": "update_cart_db"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender_id": "={{ $('Extract Message Data').first().json.senderId }}",
+            "product_query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_query', `Exact Product_ID or product name; omit for view or clear`, 'string') }}",
+            "quantity": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('quantity', `Whole-number quantity, at least 1`, 'number') }}",
+            "mode": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('mode', `add, set, remove, clear, or view`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "product_query",
+              "displayName": "product_query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3200,
+        2784
+      ],
+      "id": "d4f6a8c2-1e3b-4d5f-9a7c-2b0e6f8d4a11",
+      "name": "update_cart_db"
+    },
+    {
+      "parameters": {
+        "description": "Build the deterministic furniture quote from the current cart, Inventory, and Delivery_Fees sheets. Use after collecting the township once. It returns current prices, stock or pre-order lead time, delivery including bulky surcharge, assembly, total, deposit, balance, payment options, and warranty. For checkout confirmation use action confirm_order; otherwise use quote. Never state a number not returned by this tool.",
+        "workflowId": {
+          "__rl": true,
+          "value": "L7mQ2vR9xK4sN6pT",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/L7mQ2vR9xK4sN6pT",
+          "cachedResultName": "get_quote"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender_id": "={{ $('Extract Message Data').first().json.senderId }}",
+            "township": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('township', `Customer township for delivery-fee lookup`, 'string') }}",
+            "action": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('action', `quote or confirm_order`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "township",
+              "displayName": "township",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3424,
+        2784
+      ],
+      "id": "e8a2c4f6-0b1d-4d7f-9a3c-5e6b8a2d1f40",
+      "name": "get_quote"
     }
   ],
   "connections": {
@@ -996,6 +1133,28 @@
       ]
     },
     "check_room_fit": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update_cart_db": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Sales Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_quote": {
       "ai_tool": [
         [
           {

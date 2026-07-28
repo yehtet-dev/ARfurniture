@@ -93,8 +93,9 @@ flowchart TB
   messaging webhook, Gemini agent, Burmese routing, and response handling.
 - **P3 — Catalog carousel + product info/room-fit tools — Done:** category
   browsing, product details, dimensions, and deterministic room-fit guidance.
-- **P4 — Cart + quote — Planned:** stock/pre-order handling, delivery fee,
-  assembly fee, discount, 30% deposit, balance, and warranty.
+- **P4 — Cart + quote — Done:** stock/pre-order handling, delivery fee,
+  assembly fee, discount, 30% deposit, balance, warranty, and Telegram admin
+  approval.
 - **P5 — Checkout form + payment verification + Telegram admin handler —
   Planned:** checkout collection, payment-slip verification, and admin
   confirmation loop.
@@ -139,6 +140,8 @@ before connecting the later-phase workflows.
 | [`Furniture Sales Agent.json`](workflows/Furniture%20Sales%20Agent.json) | Facebook verification and messaging webhooks, event normalization, referral routing, Burmese welcome menu, typing indicator, Gemini agent, memory, and Messenger response | Attached tool host; no direct sub-workflow tool | P2 |
 | [`Furniture - Catalog Browser.json`](workflows/Furniture%20-%20Catalog%20Browser.json) | Reads `Inventory`, filters by category or room, and sends a Burmese product carousel | `show_product_carousel` | P3 |
 | [`Furniture - Product Info.json`](workflows/Furniture%20-%20Product%20Info.json) | Resolves product details and performs deterministic room-fit checks | `check_price_and_info`, `check_room_fit` | P3 |
+| [`Furniture - Update Cart.json`](workflows/Furniture%20-%20Update%20Cart.json) | Reads and updates the sender's `Active_Carts` row with current Inventory snapshots and quantity caps | `update_cart_db` | P4 |
+| [`Furniture - Quote Builder.json`](workflows/Furniture%20-%20Quote%20Builder.json) | Revalidates the cart, calculates delivery, bulky surcharge, assembly, deposit, warranty, and admin approval | `get_quote` | P4 |
 
 The P2 file is intentionally the conversational spine. The P3 catalog,
 product-information, and room-fit tools are now attached to this same
@@ -156,6 +159,24 @@ Catalog cards use these exact postback payloads:
 
 The `<id>` is the exact `Product_ID` shared with the AR catalog, such as
 `INFO_bed` or `BUY_marble-coffee-table`.
+
+### Telegram admin commands
+
+When `get_quote` is called with `action=confirm_order`, the Quote Builder
+stores the pending order, sends the full breakdown to the configured Telegram
+admin chat, and waits for a reply to that notification. Reply to the Telegram
+notification with one of these exact commands:
+
+- `approve` — approve the quoted order.
+- `reject` — reject the quoted order.
+
+The existing Telegram Admin Response Handler pattern identifies the order from
+the replied-to notification. The Quote Builder includes the customer sender
+reference, order breakdown, and `SystemRef` resume URL in that notification.
+Configure the Telegram credential and `YOUR_CHAT_ID`, then configure the
+handler to POST its `approved` or `rejected` JSON result to the `SystemRef` URL.
+The Wait node uses the `YOUR_WEBHOOK_ID` placeholder and resumes the same n8n
+execution after that POST.
 
 ### Webhook setup
 
