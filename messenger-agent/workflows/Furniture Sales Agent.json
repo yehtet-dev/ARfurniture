@@ -573,30 +573,93 @@
     },
     {
       "parameters": {
-        "name": "check_price_and_info",
         "description": "Check the exact furniture details from Inventory. Use for product information, dimensions, price, discount, stock or pre-order lead time, material, colours, assembly, warranty, description, and the AR link. Never guess a value.",
-        "workflowId": "=H8vL3qT6mR1sN5xP",
-        "fields": {
-          "values": [
-            {
-              "name": "product_query",
-              "stringValue": "={{ $fromAI('product_query', 'Product ID or product name to look up', 'string') }}"
-            },
-            {
-              "name": "sender_id",
-              "stringValue": "={{ $('Extract Message Data').first().json.senderId }}"
-            },
-            {
-              "name": "action",
-              "stringValue": "info"
-            }
-          ]
+        "workflowId": {
+          "__rl": true,
+          "value": "H8vL3qT6mR1sN5xP",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/H8vL3qT6mR1sN5xP",
+          "cachedResultName": "Furniture - Product Info"
         },
-        "specifyInputSchema": true,
-        "jsonSchemaExample": "{\n  \"product_query\": \"bed\",\n  \"action\": \"info\"\n}"
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender_id": "={{ $('Extract Message Data').first().json.senderId }}",
+            "product_query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_query', `Product ID or product name to look up`, 'string') }}",
+            "action": "info",
+            "room_width": "",
+            "room_length": "",
+            "unit": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "product_query",
+              "displayName": "product_query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "room_width",
+              "displayName": "room_width",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "room_length",
+              "displayName": "room_length",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "unit",
+              "displayName": "unit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
-      "typeVersion": 1.1,
+      "typeVersion": 2.2,
       "position": [
         3424,
         2528
@@ -606,42 +669,93 @@
     },
     {
       "parameters": {
-        "name": "check_room_fit",
         "description": "Deterministically check whether a furniture product fits a room. Ask for room width and length once, pass feet or metres, and use this tool instead of estimating. It returns fits_well, fits_tight, or too_large plus actual measurements and smaller alternatives.",
-        "workflowId": "=H8vL3qT6mR1sN5xP",
-        "fields": {
-          "values": [
-            {
-              "name": "product_query",
-              "stringValue": "={{ $fromAI('product_query', 'Product ID or product name to fit-check', 'string') }}"
-            },
-            {
-              "name": "room_width",
-              "stringValue": "={{ $fromAI('room_width', 'Room width as a number', 'number') }}"
-            },
-            {
-              "name": "room_length",
-              "stringValue": "={{ $fromAI('room_length', 'Room length as a number', 'number') }}"
-            },
-            {
-              "name": "unit",
-              "stringValue": "={{ $fromAI('unit', 'ft or m; default ft', 'string') }}"
-            },
-            {
-              "name": "sender_id",
-              "stringValue": "={{ $('Extract Message Data').first().json.senderId }}"
-            },
-            {
-              "name": "action",
-              "stringValue": "room_fit"
-            }
-          ]
+        "workflowId": {
+          "__rl": true,
+          "value": "H8vL3qT6mR1sN5xP",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/H8vL3qT6mR1sN5xP",
+          "cachedResultName": "Furniture - Product Info"
         },
-        "specifyInputSchema": true,
-        "jsonSchemaExample": "{\n  \"product_query\": \"bed\",\n  \"action\": \"room_fit\",\n  \"room_width\": 8,\n  \"room_length\": 10,\n  \"unit\": \"ft\"\n}"
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender_id": "={{ $('Extract Message Data').first().json.senderId }}",
+            "product_query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_query', `Product ID or product name to fit-check`, 'string') }}",
+            "action": "room_fit",
+            "room_width": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('room_width', `Room width as a number`, 'string') }}",
+            "room_length": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('room_length', `Room length as a number`, 'string') }}",
+            "unit": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('unit', `Measurement unit: ft or m, default ft`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "product_query",
+              "displayName": "product_query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "room_width",
+              "displayName": "room_width",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "room_length",
+              "displayName": "room_length",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "unit",
+              "displayName": "unit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
-      "typeVersion": 1.1,
+      "typeVersion": 2.2,
       "position": [
         3648,
         2400
