@@ -31,10 +31,10 @@
         "operation": "get",
         "dataTableId": {
           "__rl": true,
-          "value": "e8c3iavl1qFXOHWT",
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
           "mode": "list",
           "cachedResultName": "Active_Carts",
-          "cachedResultUrl": "/projects/IkzZmlATSVc0OhO0/datatables/e8c3iavl1qFXOHWT"
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
         },
         "matchType": "allConditions",
         "filters": {
@@ -300,10 +300,10 @@
         "operation": "upsert",
         "dataTableId": {
           "__rl": true,
-          "value": "Gvlpm4H6ZoyWadTl",
+          "value": "YOUR_PENDING_ORDER_TABLE_ID",
           "mode": "list",
-          "cachedResultName": "Pending Order",
-          "cachedResultUrl": "/projects/IkzZmlATSVc0OhO0/datatables/Gvlpm4H6ZoyWadTl"
+          "cachedResultName": "Pending_Order",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_PENDING_ORDER_TABLE_ID"
         },
         "matchType": "allConditions",
         "filters": {
@@ -492,7 +492,7 @@
     {
       "parameters": {
         "chatId": "=YOUR_CHAT_ID",
-        "text": "=={{ $json.admin_summary }}\\n\\nSystemRef: {{ $execution.resumeUrl }}",
+        "text": "={{ $json.admin_summary }}\\n\\nSystemRef: {{ $execution.resumeUrl }}",
         "additionalFields": {
           "parse_mode": "HTML"
         }

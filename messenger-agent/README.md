@@ -178,6 +178,14 @@ handler to POST its `approved` or `rejected` JSON result to the `SystemRef` URL.
 The Wait node uses the `YOUR_WEBHOOK_ID` placeholder and resumes the same n8n
 execution after that POST.
 
+### n8n Data Tables
+
+The cart and pending-order nodes ship with the placeholders
+`YOUR_ACTIVE_CARTS_TABLE_ID` and `YOUR_PENDING_ORDER_TABLE_ID`. Create two Data
+Tables named `Active_Carts` and `Pending_Order` with the columns listed in
+[`docs/data-model.md`](docs/data-model.md), then reselect them in every Data
+Table node after import. Do not point these nodes at another shop's tables.
+
 ### Webhook setup
 
 1. Import `workflows/Furniture Sales Agent.json` into the same n8n instance used

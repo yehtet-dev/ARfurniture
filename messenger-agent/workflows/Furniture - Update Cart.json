@@ -188,10 +188,10 @@
         "operation": "get",
         "dataTableId": {
           "__rl": true,
-          "value": "e8c3iavl1qFXOHWT",
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
           "mode": "list",
           "cachedResultName": "Active_Carts",
-          "cachedResultUrl": "/projects/IkzZmlATSVc0OhO0/datatables/e8c3iavl1qFXOHWT"
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
         },
         "matchType": "allConditions",
         "filters": {
@@ -265,10 +265,10 @@
         "operation": "upsert",
         "dataTableId": {
           "__rl": true,
-          "value": "e8c3iavl1qFXOHWT",
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
           "mode": "list",
           "cachedResultName": "Active_Carts",
-          "cachedResultUrl": "/projects/IkzZmlATSVc0OhO0/datatables/e8c3iavl1qFXOHWT"
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
         },
         "matchType": "allConditions",
         "filters": {
