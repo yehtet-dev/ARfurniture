@@ -67,6 +67,19 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
       </button>
 
+      <div id="capture-controls" aria-label="AR မှတ်တမ်းတင်ထိန်းချုပ်မှုများ">
+        <button id="capture-photo-btn" type="button" aria-label="ဓာတ်ပုံရိုက်မည်">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 10.2 3h3.6L15 4.5H19A2.5 2.5 0 0 1 21.5 7v10A2.5 2.5 0 0 1 19 19.5H5A2.5 2.5 0 0 1 2.5 17V7A2.5 2.5 0 0 1 5 4.5h4ZM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 1.8a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4Z"></path></svg>
+          <span>ဓာတ်ပုံ</span>
+        </button>
+        <button id="capture-video-btn" type="button" aria-label="ဗီဒီယိုမှတ်တမ်းတင်မည်" aria-pressed="false">
+          <span class="capture-video-dot" aria-hidden="true"></span>
+          <span id="capture-video-label">ဗီဒီယို</span>
+          <span id="capture-video-timer" hidden>00:00</span>
+        </button>
+        <p id="capture-status" role="status" aria-live="polite" hidden></p>
+      </div>
+
       <!-- Bottom menu for models -->
       <div id="bottom-menu" class="absolute bottom-0 left-0 scrollbar-none w-full flex overflow-x-auto bg-base-100 p-4 z-10 gap-4">
       </div>

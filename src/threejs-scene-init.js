@@ -201,6 +201,15 @@ export const initScenePipelineModule = () => {
         } else {
           topRightMenu.style.display = 'none'
         }
+        window.dispatchEvent(new CustomEvent('ar:model-selected', {
+          detail: model
+            ? {
+                productId: model.userData.productId,
+                metadata: getProductMetadata(model.userData.productId),
+                anchor: model,
+              }
+            : null,
+        }))
       }
 
       deleteBtn.addEventListener('click', () => {

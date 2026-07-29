@@ -1,6 +1,7 @@
 // app.js is the main entry point for your three.js 8th Wall app.
 
 import { initScenePipelineModule } from './threejs-scene-init'
+import { createCaptureControls } from './ar-capture'
 import * as THREE from 'three';
 
 window.THREE = THREE
@@ -15,6 +16,8 @@ const startAR = () => {
       XR8.GlTextureRenderer.pipelineModule(),      // Draws the camera feed.
       XR8.Threejs.pipelineModule(),                // Creates a ThreeJS AR Scene.
       XR8.XrController.pipelineModule(),           // Enables SLAM tracking.
+      XR8.CanvasScreenshot.pipelineModule(),       // Enables still-image capture.
+      XR8.MediaRecorder.pipelineModule(),          // Enables video capture.
       LandingPage.pipelineModule(),         // Detects unsupported browsers and gives hints.
       XRExtras.FullWindowCanvas.pipelineModule(),  // Modifies the canvas to fill the window.
       XRExtras.Loading.pipelineModule(),           // Manages the loading screen on startup.
@@ -24,6 +27,7 @@ const startAR = () => {
     ])
 
     const canvas = document.getElementById('camerafeed')
+    createCaptureControls({ canvas })
     // Open the camera and start running the camera run loop.
     XR8.run({ canvas })
   }
