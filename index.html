@@ -1,26 +1,26 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="my" data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     
-    <title>Tata Ruang AR - Simulasi Penataan Ruang Interior Berbasis WebAR</title>
+    <title>AR အိမ်အလှဆင်ခြင်း - WebAR ပရိဘောဂစီစဉ်မှု</title>
     <meta name="description"
-      content="Tata Ruang AR adalah aplikasi WebAR untuk memvisualisasikan dan mensimulasikan penataan furnitur interior secara real-time menggunakan Augmented Reality langsung dari browser.">
+      content="ဘရောက်ဇာမှတစ်ဆင့် AR နည်းပညာဖြင့် ပရိဘောဂများကို အခန်းထဲတွင် စမ်းသပ်စီစဉ်ကြည့်နိုင်ပါသည်။">
     <meta itemprop="name"
-      content="Tata Ruang AR - Simulasi Penataan Ruang Interior Berbasis WebAR">
+      content="AR အိမ်အလှဆင်ခြင်း - WebAR ပရိဘောဂစီစဉ်မှု">
     <meta itemprop="description"
-      content="Visualisasikan dan tata furnitur interior secara interaktif menggunakan teknologi WebAR, Three.js, dan 8th Wall tanpa instalasi aplikasi.">
+      content="အက်ပ်ထည့်သွင်းရန်မလိုဘဲ WebAR၊ Three.js နှင့် 8th Wall နည်းပညာများဖြင့် ပရိဘောဂများကို အပြန်အလှန်စမ်းသပ်စီစဉ်ကြည့်ပါ။">
     <meta property="og:title"
-      content="Tata Ruang AR - Simulasi Penataan Ruang Interior Berbasis WebAR">
+      content="AR အိမ်အလှဆင်ခြင်း - WebAR ပရိဘောဂစီစဉ်မှု">
     <meta property="og:site_name"
-      content="Tata Ruang AR">
+      content="AR အိမ်အလှဆင်ခြင်း">
     <meta property="og:description"
-      content="Coba penataan furnitur secara virtual di ruang nyata menggunakan WebAR langsung dari browser.">
+      content="ဘရောက်ဇာမှတစ်ဆင့် WebAR အသုံးပြု၍ လက်တွေ့အခန်းထဲတွင် ပရိဘောဂစီစဉ်မှုကို စမ်းသပ်ကြည့်ပါ။">
     <meta name="twitter:title"
-      content="Tata Ruang AR - Simulasi Penataan Ruang Interior Berbasis WebAR">
+      content="AR အိမ်အလှဆင်ခြင်း - WebAR ပရိဘောဂစီစဉ်မှု">
     <meta name="twitter:description"
-      content="Eksplorasi desain interior dengan Augmented Reality berbasis web menggunakan 8th Wall dan Three.js.">
+      content="8th Wall နှင့် Three.js အသုံးပြုထားသော WebAR ဖြင့် အတွင်းခန်းဒီဇိုင်းများကို စမ်းသပ်ကြည့်ပါ။">
 
     <script src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js" async crossorigin="anonymous" data-preload-chunks="slam"></script>
     <script src="https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js" crossorigin="anonymous"></script>
@@ -31,10 +31,10 @@
   <body class="overflow-hidden w-full h-full p-0 m-0 !mt-[-1px]">
     <!-- HOME SCREEN -->
     <div id="home-screen" class="absolute inset-0 z-50 bg-base-100 flex flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 class="text-4xl font-bold text-primary">Tata Ruang AR</h1>
-      <p class="text-base-content/70 max-w-sm">Dekorasi ruangan Anda dengan simulasi furnitur 3D menggunakan Augmented Reality.</p>
-      <button id="btn-start-ar" class="btn btn-primary btn-wide text-lg mt-4">Mulai AR</button>
-      <button id="btn-tutorial" class="btn btn-outline btn-wide">Tutorial</button>
+      <h1 class="text-4xl font-bold text-primary">AR အိမ်အလှဆင်ခြင်း</h1>
+      <p class="text-base-content/70 max-w-sm">Augmented Reality အသုံးပြု၍ 3D ပရိဘောဂများဖြင့် သင့်အခန်းကို စမ်းသပ်အလှဆင်ကြည့်ပါ။</p>
+      <button id="btn-start-ar" class="btn btn-primary btn-wide text-lg mt-4">AR စတင်မည်</button>
+      <button id="btn-tutorial" class="btn btn-outline btn-wide">လမ်းညွှန်</button>
     </div>
 
     <!-- TUTORIAL SCREEN -->
@@ -46,7 +46,7 @@
           </button>
         </div>
         <div class="flex-1">
-          <span class="text-lg font-bold">Tutorial</span>
+          <span class="text-lg font-bold">လမ်းညွှန်</span>
         </div>
       </div>
       <div id="tutorial-list" class="flex-1 overflow-y-auto p-4">
@@ -71,12 +71,12 @@
       <!-- Top right menu for selected model -->
       <div id="top-right-menu" style="display: none;" class="shadow-lg justify-between absolute w-screen max-w-sm top-5 right-5 flex items-center gap-3 z-20 bg-base-100 p-2 ps-4 rounded">
         <span id="model-title" class="font-bold text-lg line-clamp-1"></span>
-        <button id="delete-btn" class="btn btn-error btn-sm">Hapus</button>
+        <button id="delete-btn" class="btn btn-error btn-sm">ဖျက်မည်</button>
       </div>
 
       <!-- Popup Add button -->
       <div id="add-menu" style="display: none;" class="absolute bottom-32 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
-        <button id="add-btn" class="btn btn-primary">Tambahkan</button>
+        <button id="add-btn" class="btn btn-primary">ထည့်မည်</button>
       </div>
     </div>
 
