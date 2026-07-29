@@ -1,0 +1,272 @@
+{
+  "name": "Furniture - Catalog Browser",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sender_id"
+            },
+            {
+              "name": "category"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        320
+      ],
+      "id": "7c5b3d9a-1a6f-4d4d-9c1c-ff5a2f42bc71",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        320
+      ],
+      "id": "8cb85b04-a6a7-4c7c-9f7a-1d5e34b25f08",
+      "name": "Get Inventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nlet trigger = {};\ntry {\n  trigger = $('Execute Workflow Trigger').first().json || {};\n} catch (e) {\n  trigger = {};\n}\n\nconst requested = String(trigger.category || '').trim();\nconst aliases = {\n  'ဧည့်ခန်း': 'living room',\n  'အိပ်ခန်း': 'bedroom',\n  'မီးအိမ်': 'lighting',\n  'ထိုင်ခုံ': 'chairs',\n  'တံခါး': 'doors',\n  'စားပွဲ': 'tables',\n  'ဗီရို': 'storage'\n};\nconst normalise = value => String(value || '').trim().toLocaleLowerCase();\nconst requestedNormalised = normalise(requested);\nconst aliasTarget = aliases[requestedNormalised] || requestedNormalised;\nconst availableCategories = [...new Set(rows.map(row => String(row.Category || '').trim()).filter(Boolean))];\n\nconst matches = rows.filter(row => {\n  const category = normalise(row.Category);\n  const room = normalise(row.Room);\n  const categoryMatch = !requestedNormalised\n    || category === requestedNormalised\n    || room === requestedNormalised\n    || category === aliasTarget\n    || room === aliasTarget\n    || category.includes(requestedNormalised)\n    || room.includes(requestedNormalised);\n  const stock = Number(row.Stock ?? row.Instock ?? 0);\n  const preorder = String(row.Is_Preorder || '').toLowerCase() === 'true' || Number(row.Preorder_Days || 0) > 0;\n  return categoryMatch && (stock > 0 || preorder);\n});\n\nconst money = value => Number(value || 0).toLocaleString('en-US');\nconst effectivePrice = row => Number(row.Price || 0) * (1 - Number(row.Discount_Percent || 0) / 100);\nconst statusText = row => {\n  const stock = Number(row.Stock ?? row.Instock ?? 0);\n  const preorder = String(row.Is_Preorder || '').toLowerCase() === 'true' || Number(row.Preorder_Days || 0) > 0;\n  return stock > 0 && !preorder ? 'ပစ္စည်းရှိပါတယ်' : `ကြိုတင်မှာယူ (${Number(row.Preorder_Days || 0)} ရက်)`;\n};\nconst elements = matches.slice(0, 10).map(row => ({\n  title: row.Name_MM || row.Name_EN || row.Product_ID,\n  image_url: row.Image_URL || '',\n  subtitle: `စျေးနှုန်း: ${money(effectivePrice(row))} ကျပ်${Number(row.Discount_Percent || 0) ? ` (${row.Discount_Percent}% လျှော့ပြီး)` : ''} | အရွယ်အစား: ${row.Width_cm}×${row.Depth_cm}×${row.Height_cm} cm | ${statusText(row)}`,\n  buttons: [\n    {\n      type: 'postback',\n      title: '📋 အသေးစိတ်',\n      payload: `INFO_${row.Product_ID}`\n    },\n    {\n      type: 'web_url',\n      title: '📱 AR နဲ့ စမ်းကြည့်',\n      url: `YOUR_AR_APP_URL/?product=${row.Product_ID}`,\n      webview_height_ratio: 'full'\n    },\n    {\n      type: 'postback',\n      title: '🛒 ဝယ်မယ်',\n      payload: `BUY_${row.Product_ID}`\n    }\n  ]\n}));\n\nconst isEmpty = elements.length === 0;\nconst message = isEmpty\n  ? `အဲဒီအမျိုးအစား မရှိသေးပါဘူးရှင်။ ရနိုင်တဲ့အမျိုးအစားများက ${availableCategories.join(', ')} ဖြစ်ပါတယ်ရှင်။`\n  : '';\nconst payload = isEmpty\n  ? {\n      recipient: { id: trigger.sender_id || '' },\n      messaging_type: 'RESPONSE',\n      message: { text: message }\n    }\n  : {\n      recipient: { id: trigger.sender_id || '' },\n      messaging_type: 'RESPONSE',\n      message: {\n        attachment: {\n          type: 'template',\n          payload: {\n            template_type: 'generic',\n            elements\n          }\n        }\n      }\n    };\n\nreturn [{\n  json: {\n    status: isEmpty ? 'not_found' : 'sent',\n    count: matches.length,\n    category: requested,\n    payload,\n    isEmpty,\n    availableCategories\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        320
+      ],
+      "id": "f0744b24-77d8-4dc0-9a9f-c0ed31f6c1fd",
+      "name": "Build Catalog Carousel"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0f06eae0-916f-44c4-bd46-67cff4a4d29c",
+              "leftValue": "={{ $json.isEmpty }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "false"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        320
+      ],
+      "id": "c42038b6-5713-46b3-850a-6a6c68c1e9fc",
+      "name": "Has Catalog Rows?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1312,
+        240
+      ],
+      "id": "d3db75c1-2bbf-4d5d-bf42-4a7c4ffdb6e2",
+      "name": "Send Catalog Carousel",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1312,
+        400
+      ],
+      "id": "219e6761-7ce8-4cd0-829d-60fc17f841a5",
+      "name": "Send Empty Catalog Message",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry {\n  result = $('Build Catalog Carousel').first().json || {};\n} catch (e) {\n  result = { status: 'error', count: 0, category: '' };\n}\nreturn [{ json: { status: result.status, count: result.count, category: result.category } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        240
+      ],
+      "id": "07a5cf85-e761-4f7c-9a9b-022ce85caad2",
+      "name": "Return Catalog Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry {\n  result = $('Build Catalog Carousel').first().json || {};\n} catch (e) {\n  result = { status: 'error', count: 0, category: '' };\n}\nreturn [{ json: { status: result.status, count: result.count, category: result.category } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        400
+      ],
+      "id": "7b3fa74a-5428-4ac5-9941-69984ed8f1dc",
+      "name": "Return Empty Catalog Status"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "main": [
+        [
+          {
+            "node": "Build Catalog Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Catalog Carousel": {
+      "main": [
+        [
+          {
+            "node": "Has Catalog Rows?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Catalog Rows?": {
+      "main": [
+        [
+          {
+            "node": "Send Catalog Carousel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Empty Catalog Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Catalog Carousel": {
+      "main": [
+        [
+          {
+            "node": "Return Catalog Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Empty Catalog Message": {
+      "main": [
+        [
+          {
+            "node": "Return Empty Catalog Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f8b10fb2-8725-4d38-91c6-245d8910c784",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "N4xQ7mL2sV8pK5rT",
+  "tags": []
+}

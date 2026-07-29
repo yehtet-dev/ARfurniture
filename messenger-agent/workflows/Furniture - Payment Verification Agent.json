@@ -1,0 +1,1076 @@
+{
+  "name": "Furniture - Payment Verification Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sender_id"
+            },
+            {
+              "name": "image_url"
+            },
+            {
+              "name": "order_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        640
+      ],
+      "id": "c1d2e3f4-a5b6-47c8-9d0e-1f2a3b4c5d60",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_PENDING_ORDER_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Pending_Order",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_PENDING_ORDER_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.sender_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        640
+      ],
+      "id": "d2e3f4a5-b6c7-48d9-0e1f-2a3b4c5d6e71",
+      "name": "Get Pending Order",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        640
+      ],
+      "id": "e3f4a5b6-c7d8-49e0-1f2a-3b4c5d6e7f82",
+      "name": "Get Inventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Execute Workflow Trigger').first().json.image_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1088,
+        640
+      ],
+      "id": "f4a5b6c7-d8e9-40f1-2a3b-4c5d6e7f8a93",
+      "name": "Download Customer Image",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "let trigger={}, pending={}, inventory=[];\ntry { trigger=$('Execute Workflow Trigger').first().json || {}; } catch(e) {}\ntry { pending=$('Get Pending Order').first().json || {}; } catch(e) {}\ntry { inventory=$('Get Inventory').all().map(item=>item.json); } catch(e) {}\nlet stored={items:[],checkout:{}};\ntry { stored=JSON.parse(pending.cart_json || '{}'); } catch(e) {}\nconst items=Array.isArray(stored) ? stored : (stored.items || []);\nconst discount=items.reduce((sum,item)=>sum + Number(item.unit_price || 0) * Number(item.discount_percent || 0) / 100 * Number(item.quantity || 0), 0);\nconst total=Number(pending.Total_Price || 0), deposit=Number(pending.Deposit_Amount || 0);\nconst subtotal=Number(pending.Subtotal || 0), delivery_fee=Number(pending.Delivery_Fee || 0), assembly_fee=Number(pending.Assembly_Fee || 0);\nconst checkout=stored.checkout || {};\nreturn [{json:{sender_id:trigger.sender_id || pending.sender_id || '',order_id:trigger.order_id || pending.Order_ID || '',image_url:trigger.image_url || '',items,total,deposit,full_amount:total,subtotal,delivery_fee,assembly_fee,discount,delivery_date:checkout.delivery_date || '',payment_method:pending.Payment_Method || checkout.payment_method || '',customer_name:pending.Customer_Name || '',customer_phone:pending.Customer_Phone || '',customer_address:pending.Customer_Address || '',township:pending.Township || '',inventory,timestamp:new Date().toISOString()}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        640
+      ],
+      "id": "a5b6c7d8-e9f0-41a2-3b4c-5d6e7f8a9b04",
+      "name": "Prepare Verification Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extract fields from this Myanmar furniture payment screenshot. The image is supplied as the binary attachment from the preceding Download Customer Image node.\n\nPayment Screenshot URL: {{ $('Prepare Verification Data').first().json.image_url }}\nExpected deposit amount: {{ $('Prepare Verification Data').first().json.deposit }} MMK\nExpected full amount: {{ $('Prepare Verification Data').first().json.full_amount }} MMK\nShop receiver name placeholder: YOUR_SHOP_PAYMENT_NAME\n\nReturn ONLY one JSON object with exactly these keys: verification_status, transaction_id, amount_paid, expected_amount, sender_name, receiver_name, payment_method, transaction_date, payment_type, notes.\nverification_status must be one of VERIFIED, AMOUNT_MISMATCH, INVALID_RECEIVER, EXPIRED, UNREADABLE, SUSPICIOUS. payment_type must be deposit or full. Extract values only; do not perform approximate arithmetic. Deterministic workflow code will compare exact amounts.",
+        "options": {
+          "systemMessage": "You are a payment-slip field extractor for Wal One Furniture in Myanmar. Read the attached screenshot and extract only visible transaction fields. Do not invent or infer missing values. The expected accepted payment is exactly either the 30% deposit or the full total supplied in the input; deterministic code performs the amount comparison. The receiver name must be checked against the configured placeholder YOUR_SHOP_PAYMENT_NAME. Return ONLY a valid JSON object with exactly: {\"verification_status\":\"VERIFIED|AMOUNT_MISMATCH|INVALID_RECEIVER|EXPIRED|UNREADABLE|SUSPICIOUS\",\"transaction_id\":\"\",\"amount_paid\":0,\"expected_amount\":0,\"sender_name\":\"\",\"receiver_name\":\"\",\"payment_method\":\"\",\"transaction_date\":\"\",\"payment_type\":\"deposit|full\",\"notes\":\"\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1600,
+        640
+      ],
+      "id": "b6c7d8e9-f0a1-42b3-4c5d-6e7f8a9b0c15",
+      "name": "AI Payment Verifier"
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        880
+      ],
+      "id": "c7d8e9f0-a1b2-43c4-5d6e-7f8a9b0c1d26",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "8E72mgNgIIPFihIp",
+          "name": "Cosmetics"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw=''; try { raw=$input.first().json.output || ''; } catch(e) {}\nlet extracted={}; try { const match=String(raw).match(/\\{[\\s\\S]*\\}/); extracted=JSON.parse(match ? match[0] : '{}'); } catch(e) { extracted={}; }\nlet context={}; try { context=$('Prepare Verification Data').first().json || {}; } catch(e) {}\nconst amount=Number(extracted.amount_paid || 0), deposit=Number(context.deposit || 0), full=Number(context.full_amount || 0);\nconst normaliseName=value=>String(value || '').trim().toLocaleLowerCase().replace(/\\s+/g,' ');\nconst receiver=normaliseName(extracted.receiver_name);\nconst expectedReceiver=normaliseName('YOUR_SHOP_PAYMENT_NAME');\nlet status=String(extracted.verification_status || 'UNREADABLE').toUpperCase();\nlet payment_type=''; let expected_amount=deposit;\nif (!receiver || !expectedReceiver || !(receiver.includes(expectedReceiver) || expectedReceiver.includes(receiver))) status='INVALID_RECEIVER';\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status) && amount === deposit && deposit > 0) { status='VERIFIED'; payment_type='deposit'; expected_amount=deposit; }\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status) && amount === full && full > 0) { status='VERIFIED'; payment_type='full'; expected_amount=full; }\nelse if (!['EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status)) status='AMOUNT_MISMATCH';\nif (!['VERIFIED','AMOUNT_MISMATCH','INVALID_RECEIVER','EXPIRED','UNREADABLE','SUSPICIOUS'].includes(status)) status='SUSPICIOUS';\nreturn [{json:{...context,verification_status:status,transaction_id:String(extracted.transaction_id || ''),amount_paid:amount,expected_amount,payment_type:payment_type || '',sender_name:String(extracted.sender_name || ''),receiver_name:String(extracted.receiver_name || ''),payment_method:String(extracted.payment_method || context.payment_method || ''),transaction_date:String(extracted.transaction_date || ''),notes:String(extracted.notes || ''),balance_due:Math.max(0,full-amount)}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        640
+      ],
+      "id": "d8e9f0a1-b2c3-44d5-6e7f-8a9b0c1d2e37",
+      "name": "Parse and Match Payment"
+    },
+    {
+      "parameters": {
+        "chatId": "=YOUR_CHAT_ID",
+        "text": "={{ '💳 <b>Furniture Payment Verification</b>\\n\\n<b>Customer FB ID:</b> ' + $json.sender_id + '\\n<b>Order ID:</b> ' + $json.order_id + '\\n<b>Items:</b> ' + ($json.items || []).map(item => (item.name_mm || item.product_id) + ' x' + item.quantity).join(', ') + '\\n<b>Amount paid:</b> ' + $json.amount_paid + ' MMK\\n<b>Deposit:</b> ' + $json.deposit + ' MMK\\n<b>Total:</b> ' + $json.full_amount + ' MMK\\n<b>Result:</b> ' + $json.verification_status + '\\n<b>Payment type:</b> ' + ($json.payment_type || 'unknown') + '\\n<b>Receiver:</b> ' + ($json.receiver_name || 'N/A') + '\\n<b>Transaction:</b> ' + ($json.transaction_id || 'N/A') + '\\n<b>Delivery date:</b> ' + ($json.delivery_date || 'N/A') + '\\n<b>Notes:</b> ' + ($json.notes || '') + '\\n\\nReply <code>confirm</code> to accept or <code>decline</code> to reject.\\n\\nSystemRef: ' + $execution.resumeUrl }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2112,
+        640
+      ],
+      "id": "e9f0a1b2-c3d4-45e6-7f8a-9b0c1d2e3f48",
+      "name": "Telegram - Forward Payment to Admin",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      },
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result={}; try { result=$('Parse and Match Payment').first().json || {}; } catch(e) {} return [{json:{...result,awaiting_admin_payment:true}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        640
+      ],
+      "id": "f0a1b2c3-d4e5-46f7-8a9b-0c1d2e3f4a59",
+      "name": "Store Pending Payment Data"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {
+          "webhookSuffix": ""
+        }
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2624,
+        640
+      ],
+      "id": "a1b2c3d4-e5f6-47a8-9b0c-1d2e3f4a5b60",
+      "name": "Wait for Admin Payment Confirmation",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body=$input.first().json?.body || $input.first().json || {};\nlet source={}; try { source=$('Parse and Match Payment').first().json || {}; } catch(e) {}\nconst status=String(body.status || '').toLowerCase();\nreturn [{json:{...source,admin_status:status,admin_user_id:body.admin_user_id || '',payment_confirmed:status === 'confirmed' || status === 'approved'}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        640
+      ],
+      "id": "b2c3d4e5-f6a7-48b9-0c1d-2e3f4a5b6c71",
+      "name": "Process Admin Payment Confirmation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "p1",
+              "leftValue": "={{ $json.payment_confirmed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3136,
+        640
+      ],
+      "id": "c3d4e5f6-a7b8-49c0-1d2e-3f4a5b6c7d82",
+      "name": "Payment Confirmed?"
+    },
+    {
+      "parameters": {
+        "jsCode": "let data={}; try { data=$('Parse and Match Payment').first().json || {}; } catch(e) {}\nlet inventory=[]; try { inventory=$('Get Inventory').all().map(item=>item.json); } catch(e) {}\nconst now=new Date(); const suffix=Math.random().toString(36).slice(2,6).toUpperCase(); const order_id=data.order_id || `ORD-${now.toISOString().replace(/[-:TZ.]/g,'').slice(0,14)}-${suffix}`;\nconst items=Array.isArray(data.items) ? data.items : [];\nconst stock_updates=items.map(item=>{ const row=inventory.find(x=>String(x.Product_ID||'')===String(item.product_id||'')); const stock=Number(row?.Stock ?? row?.Instock ?? 0); const preorder=String(row?.Is_Preorder||'').toLowerCase()==='true' || stock<=0; return {product_id:item.product_id,new_stock:preorder ? stock : Math.max(0,stock-Number(item.quantity||0))}; }).filter(item=>item.product_id);\nconst payment_status=data.payment_type==='deposit' ? 'deposit_paid' : 'paid';\nreturn [{json:{...data,order_id,order_date:now.toISOString(),payment_status,balance_due:Math.max(0,Number(data.full_amount||0)-Number(data.amount_paid||0)),order_status:'confirmed',source:'messenger',stock_updates,items_json:JSON.stringify(items),notes:data.notes || ''}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        512
+      ],
+      "id": "d4e5f6a7-b8c9-40d1-2e3f-4a5b6c7d8e93",
+      "name": "Generate Order Data"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order_ID": "={{ $json.order_id }}",
+            "Order_Date": "={{ $json.order_date }}",
+            "Sender_ID": "={{ $json.sender_id }}",
+            "Customer_Name": "={{ $json.customer_name }}",
+            "Customer_Phone": "={{ $json.customer_phone }}",
+            "Township": "={{ $json.township }}",
+            "Customer_Address": "={{ $json.customer_address }}",
+            "Items_JSON": "={{ $json.items_json }}",
+            "Subtotal": "={{ $json.subtotal }}",
+            "Delivery_Fee": "={{ $json.delivery_fee }}",
+            "Assembly_Fee": "={{ $json.assembly_fee }}",
+            "Discount": "={{ $json.discount || 0 }}",
+            "Total": "={{ $('Prepare Verification Data').first().json.full_amount }}",
+            "Deposit_Amount": "={{ $('Prepare Verification Data').first().json.deposit }}",
+            "Amount_Paid": "={{ $json.amount_paid }}",
+            "Balance_Due": "={{ $json.balance_due }}",
+            "Payment_Method": "={{ $json.payment_method }}",
+            "Payment_Status": "={{ $json.payment_status }}",
+            "Transaction_ID": "={{ $json.transaction_id }}",
+            "Delivery_Date": "={{ $json.delivery_date }}",
+            "Order_Status": "={{ $json.order_status }}",
+            "Source": "={{ $json.source }}",
+            "Notes": "={{ $json.notes }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Order_ID",
+              "displayName": "Order_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Order_Date",
+              "displayName": "Order_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Sender_ID",
+              "displayName": "Sender_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Customer_Phone",
+              "displayName": "Customer_Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Township",
+              "displayName": "Township",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Customer_Address",
+              "displayName": "Customer_Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Items_JSON",
+              "displayName": "Items_JSON",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Delivery_Fee",
+              "displayName": "Delivery_Fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Assembly_Fee",
+              "displayName": "Assembly_Fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Discount",
+              "displayName": "Discount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Deposit_Amount",
+              "displayName": "Deposit_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Amount_Paid",
+              "displayName": "Amount_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Balance_Due",
+              "displayName": "Balance_Due",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Payment_Method",
+              "displayName": "Payment_Method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Transaction_ID",
+              "displayName": "Transaction_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Delivery_Date",
+              "displayName": "Delivery_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Order_Status",
+              "displayName": "Order_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3648,
+        512
+      ],
+      "id": "e5f6a7b8-c9d0-41e2-3f4a-5b6c7d8e9f04",
+      "name": "Append Order to Orders Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let data={}; try { data=$('Generate Order Data').first().json || {}; } catch(e) {}\nreturn (data.stock_updates || []).map(item=>({json:item}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3648,
+        704
+      ],
+      "id": "f6a7b8c9-d0e1-42f3-4a5b-6c7d8e9f0a15",
+      "name": "Prepare Stock Updates"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product_ID": "={{ $json.product_id }}",
+            "Stock": "={{ $json.new_stock }}",
+            "Instock": "={{ $json.new_stock }}"
+          },
+          "matchingColumns": [
+            "Product_ID"
+          ],
+          "schema": [
+            {
+              "id": "Product_ID",
+              "displayName": "Product_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Stock",
+              "displayName": "Stock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Instock",
+              "displayName": "Instock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3904,
+        704
+      ],
+      "id": "a7b8c9d0-e1f2-43a4-5b6c-7d8e9f0a16",
+      "name": "Update Inventory Stock",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_PENDING_ORDER_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Pending_Order",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_PENDING_ORDER_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $('Generate Order Data').first().json.sender_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3904,
+        832
+      ],
+      "id": "b8c9d0e1-f2a3-44b5-6c7d-8e9f0a1b27",
+      "name": "Delete Pending Order"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Active_Carts",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $('Generate Order Data').first().json.sender_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4160,
+        832
+      ],
+      "id": "c9d0e1f2-a3b4-45c6-7d8e-9f0a1b2c38",
+      "name": "Delete Active Cart"
+    },
+    {
+      "parameters": {
+        "jsCode": "let data={}; try { data=$('Generate Order Data').first().json || {}; } catch(e) {}\nconst lines=(data.items || []).map(item=>`• ${item.name_mm || item.product_id} × ${item.quantity}`).join('\\n');\nconst warranties=(data.items || []).map(item=>`${item.name_mm || item.product_id}: ${item.warranty_months || 0} လ`).join('၊ ');\nconst assembly=(data.assembly_fee || 0) > 0 ? 'တပ်ဆင်ဝန်ဆောင်မှု ပါဝင်ပါတယ်ရှင်။' : 'တပ်ဆင်ဝန်ဆောင်မှု မရွေးချယ်ထားပါရှင်။';\nconst text=`ငွေပေးချေမှုကို အတည်ပြုပြီး အော်ဒါကို မှတ်တမ်းတင်ပြီးပါပြီရှင်။\\n\\n${lines}\\nစုစုပေါင်း: ${Number(data.full_amount||0).toLocaleString('en-US')} ကျပ်\\nပေးပြီး: ${Number(data.amount_paid||0).toLocaleString('en-US')} ကျပ်\\nလက်ကျန်: ${Number(data.balance_due||0).toLocaleString('en-US')} ကျပ်\\nပို့ဆောင်မည့်ရက်: ${data.delivery_date || 'ဝန်ထမ်းက အကြောင်းကြားပါမယ်'}\\nအာမခံ: ${warranties}\\n${assembly}`;\nreturn [{json:{sender_id:data.sender_id || '',message:text,payload:{recipient:{id:data.sender_id || ''},messaging_type:'RESPONSE',message:{text}}}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        512
+      ],
+      "id": "d0e1f2a3-b4c5-46d7-8e9f-0a1b2c3d49",
+      "name": "Build Furniture Receipt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4416,
+        512
+      ],
+      "id": "e1f2a3b4-c5d6-47e8-9f0a-1b2c3d4e5a60",
+      "name": "Send Furniture Receipt",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let data={}; try { data=$('Parse and Match Payment').first().json || {}; } catch(e) {}\nconst text='ငွေပေးချေမှုကို လက်ရှိအချိန်တွင် အတည်မပြုနိုင်သေးပါဘူးရှင်။ ပြေစာကို ပြန်လည်ပေးပို့ပေးပါရှင်။';\nreturn [{json:{sender_id:data.sender_id || '',message:text,payload:{recipient:{id:data.sender_id || ''},messaging_type:'RESPONSE',message:{text}}}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3392,
+        832
+      ],
+      "id": "f2a3b4c5-d6e7-48f9-0a1b-2c3d4e5f6a71",
+      "name": "Build Payment Rejection"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3648,
+        832
+      ],
+      "id": "a3b4c5d6-e7f8-49a0-1b2c-3d4e5f6a7b82",
+      "name": "Send Payment Rejection",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let data={}; try { data=$('Process Admin Payment Confirmation').first().json || {}; } catch(e) {} return [{json:{status:data.payment_confirmed ? 'confirmed' : 'declined',sender_id:data.sender_id || '',order_id:data.order_id || '',payment_status:data.payment_status || ''}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4672,
+        704
+      ],
+      "id": "b4c5d6e7-f8a9-40b1-2c3d-4e5f6a7b8c93",
+      "name": "Return Payment Result"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Pending Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Order": {
+      "main": [
+        [
+          {
+            "node": "Get Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "main": [
+        [
+          {
+            "node": "Prepare Verification Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Customer Image": {
+      "main": [
+        [
+          {
+            "node": "AI Payment Verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Verification Data": {
+      "main": [
+        [
+          {
+            "node": "Download Customer Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Payment Verifier": {
+      "main": [
+        [
+          {
+            "node": "Parse and Match Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Payment Verifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Match Payment": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Forward Payment to Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Forward Payment to Admin": {
+      "main": [
+        [
+          {
+            "node": "Store Pending Payment Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Pending Payment Data": {
+      "main": [
+        [
+          {
+            "node": "Wait for Admin Payment Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Admin Payment Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Process Admin Payment Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Admin Payment Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Payment Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Generate Order Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Payment Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Order Data": {
+      "main": [
+        [
+          {
+            "node": "Append Order to Orders Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Stock Updates",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete Pending Order",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete Active Cart",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Furniture Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Stock Updates": {
+      "main": [
+        [
+          {
+            "node": "Update Inventory Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Furniture Receipt": {
+      "main": [
+        [
+          {
+            "node": "Send Furniture Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Furniture Receipt": {
+      "main": [
+        [
+          {
+            "node": "Return Payment Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Payment Rejection": {
+      "main": [
+        [
+          {
+            "node": "Send Payment Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Payment Rejection": {
+      "main": [
+        [
+          {
+            "node": "Return Payment Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4b6d8f1a-3c5e-7b9d-0f2a-4c6e8b1d3f57",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "Q8vN4mK2sR7xP5tL",
+  "tags": []
+}

@@ -1,0 +1,628 @@
+{
+  "name": "Furniture - Update Cart",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sender_id"
+            },
+            {
+              "name": "product_query"
+            },
+            {
+              "name": "quantity"
+            },
+            {
+              "name": "mode"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        400
+      ],
+      "id": "3d08fdd8-7a06-4ab7-9c5d-12a5d3bb4f16",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        400
+      ],
+      "id": "5e2f10b1-9f3a-4cdb-8f0e-21b7a4c8d903,GS",
+      "name": "Get Inventory"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nlet trigger = {};\ntry { trigger = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trigger = {}; }\nconst mode = String(trigger.mode || 'add').trim().toLowerCase() || 'add';\nconst query = String(trigger.product_query || '').trim().toLocaleLowerCase();\nif (mode === 'view' || mode === 'clear') {\n  return [{ json: { status: 'operation_only', sender_id: trigger.sender_id || '', product_query: trigger.product_query || '', quantity: trigger.quantity || 1, mode, candidates: [] } }];\n}\nconst exact = rows.filter(row => String(row.Product_ID || '').toLocaleLowerCase() === query);\nconst matches = exact.length ? exact : rows.filter(row => [row.Product_ID,row.Name_MM,row.Name_EN].map(v => String(v || '').toLocaleLowerCase()).some(v => query && v.includes(query)));\nconst base = { sender_id: trigger.sender_id || '', product_query: trigger.product_query || '', quantity: trigger.quantity || 1, mode, candidates: [] };\nif (!matches.length) return [{ json: { ...base, status: 'not_found' } }];\nif (matches.length > 1) return [{ json: { ...base, status: 'multiple_matches', candidates: matches.map(row => ({ product_id: row.Product_ID, name_mm: row.Name_MM, name_en: row.Name_EN })) } }];\nreturn [{ json: { ...base, status: 'found', product: matches[0] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        400
+      ],
+      "id": "6f3bf4a1-14f7-45a8-b2dc-9e6f2a7c0d55",
+      "name": "Resolve Product"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a1",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Found"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a2",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "operation_only",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "View or Clear"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a3",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "multiple_matches",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Multiple"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a4",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "not_found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not Found"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1056,
+        400
+      ],
+      "id": "72f0c4a8-3c9d-4bf1-8e5a-0d6f7c2b9a31",
+      "name": "Route Cart Request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Active_Carts",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.sender_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        320
+      ],
+      "id": "8a6d0c3f-2b1e-4f7a-9d5c-6e3b8a1f0c24",
+      "name": "Get Existing Cart",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "let trigger = {}, resolved = {};\ntry { trigger = $('Execute Workflow Trigger').first().json || {}; } catch (e) { trigger = {}; }\ntry { resolved = $('Resolve Product').first().json || {}; } catch (e) { resolved = {}; }\nconst existing = $input.first().json || {};\nlet cart = { items: [], sender_id: trigger.sender_id || '' };\ntry { cart = JSON.parse(existing.ai_json || '{}'); } catch (e) {}\nif (!Array.isArray(cart.items)) cart.items = [];\ncart.sender_id = trigger.sender_id || cart.sender_id || '';\nconst mode = String(trigger.mode || 'add').toLowerCase();\nconst cappedItems = [];\nconst qtyRaw = Number(trigger.quantity);\nconst requestedQty = Number.isFinite(qtyRaw) ? Math.max(1, Math.floor(qtyRaw)) : 1;\nconst product = resolved.product;\nconst snapshot = product ? {\n  product_id: product.Product_ID,\n  name_mm: product.Name_MM || product.Name_EN || product.Product_ID,\n  quantity: requestedQty,\n  unit_price: Number(product.Price || 0),\n  discount_percent: Number(product.Discount_Percent || 0),\n  width_cm: Number(product.Width_cm || 0), depth_cm: Number(product.Depth_cm || 0), height_cm: Number(product.Height_cm || 0),\n  weight_kg: Number(product.Weight_kg || 0),\n  is_preorder: String(product.Is_Preorder || '').toLowerCase() === 'true',\n  preorder_days: Number(product.Preorder_Days || 0),\n  assembly_required: String(product.Assembly_Required || '').toLowerCase() === 'true',\n  assembly_fee: Number(product.Assembly_Fee || 0),\n  warranty_months: Number(product.Warranty_Months || 0),\n  capped: false\n} : null;\nlet status = 'updated';\nlet changed = true;\nif (mode === 'clear') { cart.items = []; status = 'cleared'; }\nelse if (mode === 'view') { changed = false; status = 'view'; }\nelse if (snapshot) {\n  const index = cart.items.findIndex(item => item.product_id === snapshot.product_id);\n  if (mode === 'remove') {\n    if (index >= 0) cart.items.splice(index, 1);\n    status = 'removed';\n  } else {\n    let nextQty = mode === 'set' ? requestedQty : requestedQty + (index >= 0 ? Number(cart.items[index].quantity || 0) : 0);\n    const stock = Number(product.Stock ?? product.Instock ?? 0);\n    const isPreorder = snapshot.is_preorder || stock <= 0;\n    if (!isPreorder && nextQty > stock) { nextQty = stock; snapshot.capped = true; cappedItems.push({ product_id: snapshot.product_id, available: stock }); }\n    snapshot.quantity = Math.max(1, Math.floor(nextQty));\n    if (index >= 0) cart.items[index] = { ...cart.items[index], ...snapshot };\n    else cart.items.push(snapshot);\n    status = mode === 'set' ? 'set' : 'added';\n  }\n}\nconst effective = item => Number(item.unit_price || 0) * (1 - Number(item.discount_percent || 0) / 100);\nconst subtotal = cart.items.reduce((sum, item) => sum + effective(item) * Number(item.quantity || 0), 0);\nconst itemCount = cart.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);\nconst lines = cart.items.map(item => `• ${item.name_mm} × ${item.quantity} = ${Math.round(effective(item) * item.quantity).toLocaleString('en-US')} ကျပ်`);\nlet message = status === 'cleared' ? 'ခြင်းတောင်းကို ရှင်းလင်းပြီးပါပြီရှင်။' : status === 'view' ? (lines.length ? `လက်ရှိခြင်းတောင်း:\n${lines.join('\\n')}\\nစုစုပေါင်း: ${Math.round(subtotal).toLocaleString('en-US')} ကျပ်` : 'ခြင်းတောင်းထဲမှာ ပစ္စည်းမရှိသေးပါဘူးရှင်။') : `ခြင်းတောင်းကို ${status === 'removed' ? 'ပြင်ဆင်' : 'အပ်ဒိတ်'} ပြီးပါပြီရှင်။\\n${lines.join('\\n')}\\nစုစုပေါင်း: ${Math.round(subtotal).toLocaleString('en-US')} ကျပ်`;\nif (cappedItems.length) message += `\\nလက်ကျန် ${cappedItems[0].available} ခုသာရှိလို့ အရေအတွက်ကို ချိန်ညှိပေးထားပါတယ်ရှင်။`;\nreturn [{ json: { status, cart, cart_data: JSON.stringify(cart), item_count: itemCount, subtotal: Math.round(subtotal), capped_items: cappedItems, shouldPersist: changed, payload: { recipient: { id: cart.sender_id }, messaging_type: 'RESPONSE', message: { text: message } } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        320
+      ],
+      "id": "9d7e2f4b-5a1c-4f8d-b6e3-0c2a9f7d1b55",
+      "name": "Apply Cart Change"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1",
+              "leftValue": "={{ $json.shouldPersist }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1824,
+        320
+      ],
+      "id": "4f2a6d9b-7c1e-4b8d-a5f0-3e6c9a2b1d77",
+      "name": "Should Persist?"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Active_Carts",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $json.cart.sender_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ai_json": "={{ $json.cart_data }}",
+            "sender_id": "={{ $json.cart.sender_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender_id",
+              "displayName": "sender_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ai_json",
+              "displayName": "ai_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        240
+      ],
+      "id": "b1c3d5e7-9f0a-4b2d-8c6e-1a7f3d5b9e20",
+      "name": "Upsert Cart"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry { result = $('Apply Cart Change').first().json || {}; } catch (e) { result = { status: 'error', cart: { items: [] }, item_count: 0, subtotal: 0, capped_items: [] }; }\nreturn [{ json: { ...result, payload: result.payload } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        320
+      ],
+      "id": "c2e4f6a8-0b1d-4c3f-9e7a-5d2b8f6a1c40",
+      "name": "Prepare Cart Response"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2592,
+        320
+      ],
+      "id": "d4f6a8c2-1e3b-4d5f-9a7c-2b0e6f8d4a11",
+      "name": "Send Cart Confirmation",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry { result = $('Apply Cart Change').first().json || {}; } catch (e) { result = { status: 'error', cart: { items: [] }, item_count: 0, subtotal: 0, capped_items: [] }; }\nreturn [{ json: { status: result.status, cart: result.cart, item_count: result.item_count, subtotal: result.subtotal, capped_items: result.capped_items || [] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        320
+      ],
+      "id": "e6a8c2f4-0b1d-4d7e-9f3a-5c1b8d6e2a40",
+      "name": "Return Cart Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const names = ($json.candidates || []).map(item => item.name_mm || item.name_en || item.product_id).join('၊ ');\nconst text = `ဒီအမည်နဲ့ ကိုက်ညီတဲ့ ပစ္စည်းများ ရှိပါတယ်ရှင် - ${names}။ ဘယ်ပစ္စည်းကို ရွေးချယ်ပါမလဲရှင်။`;\nreturn [{ json: { status: 'multiple_matches', candidates: $json.candidates || [], payload: { recipient: { id: $json.sender_id || '' }, messaging_type: 'RESPONSE', message: { text } } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        560
+      ],
+      "id": "f8a2c4e6-0b1d-4f7a-9c3e-5d6b8a1e2f40",
+      "name": "Build Multiple Match Reply"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = 'ဝမ်းနည်းပါတယ်ရှင်။ အဲဒီပစ္စည်းကို မတွေ့သေးပါဘူးရှင်။ ပစ္စည်းအမည်ကို ထပ်မံစစ်ဆေးပေးပါရှင်။';\nreturn [{ json: { status: 'not_found', payload: { recipient: { id: $json.sender_id || '' }, messaging_type: 'RESPONSE', message: { text } } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        720
+      ],
+      "id": "a2c4e6f8-0b1d-4d7a-9c3e-5f6b8a1e2d40",
+      "name": "Build Not Found Reply"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1824,
+        640
+      ],
+      "id": "b4d6f8a2-1c3e-4d5f-9a7b-2e0c6f8d4a11",
+      "name": "Send Cart Error",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = {};\ntry { result = $('Build Multiple Match Reply').first().json || {}; } catch (e) {\n  try { result = $('Build Not Found Reply').first().json || {}; } catch (e2) { result = { status: 'error', candidates: [] }; }\n}\nreturn [{ json: { status: result.status || 'error', candidates: result.candidates || [] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        640
+      ],
+      "id": "c6e8a2f4-0b1d-4d7f-9a3c-5e6b8a2d1f40",
+      "name": "Return Cart Error"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "main": [
+        [
+          {
+            "node": "Resolve Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Product": {
+      "main": [
+        [
+          {
+            "node": "Route Cart Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Cart Request": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Cart",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Existing Cart",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Multiple Match Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Not Found Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Cart": {
+      "main": [
+        [
+          {
+            "node": "Apply Cart Change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Cart Change": {
+      "main": [
+        [
+          {
+            "node": "Should Persist?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Persist?": {
+      "main": [
+        [
+          {
+            "node": "Upsert Cart",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Cart Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Cart": {
+      "main": [
+        [
+          {
+            "node": "Prepare Cart Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Cart Response": {
+      "main": [
+        [
+          {
+            "node": "Send Cart Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Cart Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Return Cart Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Multiple Match Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Cart Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Not Found Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Cart Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Cart Error": {
+      "main": [
+        [
+          {
+            "node": "Return Cart Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1c4a8f23-7d6e-4b9c-a2f0-5e1d3b7a9c42",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "T6pR3mV8xK1sN4qZ",
+  "tags": []
+}
