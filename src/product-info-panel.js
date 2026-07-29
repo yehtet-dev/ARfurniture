@@ -1,4 +1,5 @@
 import AR_CONFIG from './ar-config'
+import { buildOrderMessage } from './order-message'
 
 const formatPrice = (price) => `${Number(price).toLocaleString('en-US')} ကျပ်`
 
@@ -104,8 +105,7 @@ export const createProductInfoPanel = () => {
       chips.appendChild(chip)
     })
 
-    const orderName = metadata.nameMM || metadata.nameEN || productId
-    const orderMessage = `မင်္ဂလာပါ၊ ${orderName} (ID: ${productId}) ကို မှာယူချင်ပါတယ်။`
+    const orderMessage = buildOrderMessage({ productId, metadata })
     messengerButton.onclick = (event) => {
       event.stopPropagation()
       const url = `https://m.me/${AR_CONFIG.pageUsername}?ref=product_${productId}`

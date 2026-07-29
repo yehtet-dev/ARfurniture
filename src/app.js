@@ -2,6 +2,7 @@
 
 import { initScenePipelineModule } from './threejs-scene-init'
 import { createCaptureControls } from './ar-capture'
+import { createCapturePreview } from './ar-preview'
 import * as THREE from 'three';
 
 window.THREE = THREE
@@ -28,6 +29,7 @@ const startAR = () => {
 
     const canvas = document.getElementById('camerafeed')
     createCaptureControls()
+    createCapturePreview()
     // Open the camera and start running the camera run loop.
     XR8.run({ canvas })
   }

@@ -80,6 +80,23 @@
         <p id="capture-status" role="status" aria-live="polite" hidden></p>
       </div>
 
+      <div id="ar-preview-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="ar-preview-title">
+        <section class="ar-preview-card">
+          <div class="ar-preview-card__header">
+            <h2 id="ar-preview-title">AR မှတ်တမ်း အကြိုကြည့်ရန်</h2>
+            <button id="ar-preview-close" type="button" aria-label="ပိတ်မည်">×</button>
+          </div>
+          <div id="ar-preview-media" class="ar-preview-card__media"></div>
+          <p id="ar-preview-status" role="status" aria-live="polite" hidden></p>
+          <div class="ar-preview-card__actions">
+            <button id="ar-preview-retake" type="button">ပြန်ရိုက်မည်</button>
+            <button id="ar-preview-save" type="button">သိမ်းမည်</button>
+            <button id="ar-preview-messenger" type="button">Messenger နဲ့ မှာမယ်</button>
+            <button id="ar-preview-telegram" type="button">Telegram နဲ့ မှာမယ်</button>
+          </div>
+        </section>
+      </div>
+
       <!-- Bottom menu for models -->
       <div id="bottom-menu" class="absolute bottom-0 left-0 scrollbar-none w-full flex overflow-x-auto bg-base-100 p-4 z-10 gap-4">
       </div>

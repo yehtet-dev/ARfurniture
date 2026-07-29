@@ -102,7 +102,7 @@ const resultToBlob = async (result, fallbackType) => {
 
 const dispatchCaptureReady = (type, blob) => {
   window.dispatchEvent(new CustomEvent('ar:capture-ready', {
-    detail: { type, blob },
+    detail: { type, blob, product: activeProduct },
   }))
 }
 
