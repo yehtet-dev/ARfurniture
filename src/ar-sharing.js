@@ -14,9 +14,17 @@ const getSessionId = () => {
 
 const productDetails = ({ productId, metadata } = {}) => ({
   productId: productId || undefined,
-  productIds: productId ? [productId] : [],
   metadata,
 })
+
+const copyToClipboard = async (text, navigatorObject = navigator) => {
+  try {
+    await navigatorObject?.clipboard?.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
 
 export const canShareFile = (file, navigatorObject = navigator) => {
   if (!file || typeof navigatorObject?.share !== 'function') {
@@ -48,10 +56,11 @@ export const sendArLead = (event, details = {}) => {
   const payload = {
     event,
     sessionId: getSessionId(),
-    productId: product.productId,
-    productIds: product.productIds,
     device: 'mobile',
     timestamp: new Date().toISOString(),
+  }
+  if (product.productId) {
+    payload.productId = product.productId
   }
   try {
     fetch(AR_CONFIG.leadWebhookUrl, {
@@ -146,9 +155,20 @@ export const shareCapture = async ({
     captureLabel,
   })
   const destinationText = photoUrl ? text : `${text} ${fallbackMessage}`
+  // The m.me referral link carries the Product_ID but cannot prefill text, so the
+  // order message (and any uploaded photo link) goes to the clipboard to paste.
+  const copied = channel === 'messenger'
+    ? await copyToClipboard(destinationText, navigatorObject)
+    : false
   const url = buildDestinationUrl({ channel, productId, text: destinationText })
   open(url)
-  return { method: 'link', status: photoUrl ? 'uploaded' : 'manual-attachment', url, photoUrl }
+  return {
+    method: 'link',
+    status: photoUrl ? 'uploaded' : 'manual-attachment',
+    url,
+    photoUrl,
+    copied,
+  }
 }
 
 export const downloadCapture = (file, filename = 'wal-one-ar-capture') => {

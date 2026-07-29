@@ -255,14 +255,36 @@ body {
   outline-offset: 2px;
 }
 
-.ar-preview-card__actions button:nth-child(3) {
-  color: #e9faff;
-  border-color: rgb(87 232 255 / 50%);
+.ar-preview-card__actions button.is-messenger,
+.ar-preview-card__actions button.is-telegram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: white;
+  border-color: transparent;
 }
 
-.ar-preview-card__actions button:nth-child(4) {
-  color: #e9e2ff;
-  border-color: rgb(166 108 255 / 56%);
+.ar-preview-card__actions button.is-messenger svg,
+.ar-preview-card__actions button.is-telegram svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.ar-preview-card__actions button.is-messenger {
+  background: linear-gradient(110deg, #087cf0, #7f5bf3);
+  border-color: rgb(176 211 255 / 58%);
+}
+
+.ar-preview-card__actions button.is-telegram {
+  background: linear-gradient(110deg, #168bd1, #28b9e9);
+  border-color: rgb(173 242 255 / 58%);
+}
+
+.ar-preview-card__actions button.is-messenger:hover,
+.ar-preview-card__actions button.is-telegram:hover {
+  filter: brightness(1.14);
 }
 
 .ar-product-info {

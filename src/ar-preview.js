@@ -1,5 +1,5 @@
-import { buildOrderMessage } from './order-message'
 import { downloadCapture, shareCapture } from './ar-sharing'
+import { messengerIcon, telegramIcon } from './brand-icons'
 
 export const createCapturePreview = () => {
   const modal = document.getElementById('ar-preview-modal')
@@ -12,6 +12,11 @@ export const createCapturePreview = () => {
   const saveButton = document.getElementById('ar-preview-save')
   let current = null
   let objectUrl = null
+
+  messengerButton.classList.add('is-messenger')
+  telegramButton.classList.add('is-telegram')
+  messengerButton.innerHTML = `${messengerIcon}<span>${messengerButton.textContent.trim()}</span>`
+  telegramButton.innerHTML = `${telegramIcon}<span>${telegramButton.textContent.trim()}</span>`
 
   const setStatus = (message, tone = 'info') => {
     status.textContent = message
@@ -68,12 +73,6 @@ export const createCapturePreview = () => {
       return
     }
     const { productId, metadata } = current.product
-    const baseText = buildOrderMessage({
-      productId,
-      metadata,
-      includePhoto: true,
-      captureLabel: current.type === 'video' ? 'ဗီဒီယို' : 'ဓာတ်ပုံ',
-    })
     setStatus('မျှဝေရန် ပြင်ဆင်နေပါသည်…')
     const result = await shareCapture({
       file: current.blob,
@@ -90,10 +89,14 @@ export const createCapturePreview = () => {
       setStatus('မျှဝေပြီးပါပြီ။')
       return
     }
+    if (result.copied) {
+      setStatus('အော်ဒါစာကို ကူးယူထားပါသည် — Messenger ထဲ paste လုပ်ပေးပါရှင်။')
+      return
+    }
     setStatus(
       result.photoUrl
         ? 'ဓာတ်ပုံလင့်ခ်နှင့်အတူ မှာယူရန် စာမျက်နှာကို ဖွင့်ပေးထားပါသည်။'
-        : `${baseText} ${'ဓာတ်ပုံကို ကိုယ်တိုင်ပူးတွဲပေးပို့ပါရှင်။'}`,
+        : 'ဓာတ်ပုံကို ကိုယ်တိုင်ပူးတွဲပေးပို့ပါရှင်။',
     )
   }
 

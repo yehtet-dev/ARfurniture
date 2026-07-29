@@ -1,20 +1,12 @@
 import AR_CONFIG from './ar-config'
 import { buildOrderMessage } from './order-message'
+import { messengerIcon, telegramIcon } from './brand-icons'
 
 const formatPrice = (price) => `${Number(price).toLocaleString('en-US')} ကျပ်`
 
 const stopInteraction = (event) => {
   event.stopPropagation()
 }
-
-const createIcon = (path) => `
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="${path}"></path>
-  </svg>
-`
-
-const messengerIcon = createIcon('M12 2C6.477 2 2 6.122 2 11.2c0 2.895 1.43 5.487 3.69 7.19V22l3.355-1.844c.93.258 1.91.396 2.955.396 5.523 0 10-4.122 10-9.2S17.523 2 12 2Zm.995 12.354-2.56-2.73-5.002 2.73 5.506-5.844 2.62 2.73 4.942-2.73-5.506 5.844Z')
-const telegramIcon = createIcon('M21.8 4.15 18.7 19.4c-.234 1.078-.853 1.346-1.73.84l-4.78-3.523-2.306 2.22c-.255.255-.468.468-.96.468l.344-4.872 8.87-8.015c.386-.344-.084-.535-.598-.19L6.56 12.34l-4.7-1.47c-1.023-.32-1.042-1.023.213-1.514L20.45 2.57c.853-.32 1.6.19 1.35 1.58Z')
 
 const addRow = (container, label, value) => {
   if (value === undefined || value === null || value === '') {
