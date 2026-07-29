@@ -27,7 +27,7 @@ const startAR = () => {
     ])
 
     const canvas = document.getElementById('camerafeed')
-    createCaptureControls({ canvas })
+    createCaptureControls()
     // Open the camera and start running the camera run loop.
     XR8.run({ canvas })
   }

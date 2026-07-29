@@ -30,11 +30,15 @@ export const drawCaptureWatermark = (ctx, metadata, shopName) => {
   ctx.save()
   ctx.font = `600 ${Math.round(21 * scale)}px "Noto Sans Myanmar", "Manrope Variable", sans-serif`
   ctx.textBaseline = 'top'
-  ctx.fillStyle = 'rgb(5 12 28 / 76%)'
-  ctx.strokeStyle = 'rgb(87 232 255 / 74%)'
+  ctx.fillStyle = 'rgba(5, 12, 28, 0.76)'
+  ctx.strokeStyle = 'rgba(87, 232, 255, 0.74)'
   ctx.lineWidth = Math.max(1, Math.round(scale))
   ctx.beginPath()
-  ctx.roundRect(padding, boxTop, boxWidth, boxHeight, Math.round(12 * scale))
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(padding, boxTop, boxWidth, boxHeight, Math.round(12 * scale))
+  } else {
+    ctx.rect(padding, boxTop, boxWidth, boxHeight)
+  }
   ctx.fill()
   ctx.stroke()
 
@@ -113,13 +117,12 @@ const setStatus = (element, message, tone = 'info') => {
 
 const getWatermarkMetadata = () => activeProduct?.metadata || null
 
-export const createCaptureControls = ({ canvas }) => {
+export const createCaptureControls = () => {
   const photoButton = document.getElementById('capture-photo-btn')
   const videoButton = document.getElementById('capture-video-btn')
   const videoLabel = document.getElementById('capture-video-label')
   const timer = document.getElementById('capture-video-timer')
   const status = document.getElementById('capture-status')
-  const foregroundCanvas = document.createElement('canvas')
   let isRecording = false
   let recordingStartedAt = 0
   let timerId = null
@@ -185,12 +188,11 @@ export const createCaptureControls = ({ canvas }) => {
       return
     }
     await prepareWatermarkFont()
-    foregroundCanvas.width = canvas.width || window.innerWidth
-    foregroundCanvas.height = canvas.height || window.innerHeight
     try {
+      // Use the documented per-frame overlay callback; no foreground canvas is
+      // supplied, so an empty canvas cannot be composited over the recording.
       XR8.MediaRecorder.configure({
         requestMic: XR8.MediaRecorder.RequestMicOptions?.MANUAL || 'manual',
-        foregroundCanvas,
       })
       try {
         await XR8.MediaRecorder.requestMicrophone()
