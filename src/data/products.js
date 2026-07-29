@@ -8,7 +8,7 @@ const products = {
     dimensionsCm: { width: 110, depth: 60, height: 45 },
     weightKg: 28,
     material: 'Wood and marble-look top',
-    colours: ['Brown', 'white'],
+    colours: ['brown', 'white'],
     descriptionMM: 'ဧည့်ခန်းအတွက် ခေတ်မီကျောက်ပြားပုံစံ ကော်ဖီစားပွဲ။',
   },
   'white-table': {
@@ -18,7 +18,7 @@ const products = {
     dimensionsCm: { width: 100, depth: 55, height: 42 },
     weightKg: 24,
     material: 'Painted wood',
-    colours: ['White', 'light wood'],
+    colours: ['white', 'light wood'],
     descriptionMM: 'သန့်ရှင်းရိုးရှင်းသော ဧည့်ခန်းအလှဆင်စားပွဲ။',
   },
   'green-chair': {
@@ -28,7 +28,7 @@ const products = {
     dimensionsCm: { width: 58, depth: 62, height: 82 },
     weightKg: 9,
     material: 'Wood frame and fabric',
-    colours: ['Green', 'natural wood'],
+    colours: ['green', 'natural wood'],
     descriptionMM: 'အနားယူရန် သက်တောင့်သက်သာရှိသော အစိမ်းရောင်ထိုင်ခုံ။',
   },
   'frog-chair': {
@@ -38,7 +38,7 @@ const products = {
     dimensionsCm: { width: 70, depth: 70, height: 78 },
     weightKg: 12,
     material: 'Wood frame and fabric',
-    colours: ['Green', 'yellow'],
+    colours: ['green', 'yellow'],
     descriptionMM: 'ကလေးများနှင့် အလှဆင်ခန်းများအတွက် ထူးခြားသော ထိုင်ခုံ။',
   },
   'modern-wood-door': {
@@ -48,7 +48,7 @@ const products = {
     dimensionsCm: { width: 90, depth: 8, height: 210 },
     weightKg: 42,
     material: 'Wood',
-    colours: ['Natural wood', 'brown'],
+    colours: ['natural wood', 'brown'],
     descriptionMM: 'ဝင်ပေါက်နှင့် အခန်းတံခါးအတွက် ခေတ်မီသစ်သားဒီဇိုင်း။',
   },
   'modern-door': {
@@ -58,7 +58,7 @@ const products = {
     dimensionsCm: { width: 90, depth: 8, height: 210 },
     weightKg: 38,
     material: 'Engineered wood',
-    colours: ['White', 'charcoal'],
+    colours: ['white', 'charcoal'],
     descriptionMM: 'ရိုးရှင်းသော ခေတ်မီအတွင်းခန်းတံခါး။',
   },
   bed: {
@@ -68,7 +68,7 @@ const products = {
     dimensionsCm: { width: 160, depth: 200, height: 100 },
     weightKg: 55,
     material: 'Wood frame',
-    colours: ['Natural wood', 'walnut'],
+    colours: ['natural wood', 'walnut'],
     descriptionMM: 'လူကြီးအိပ်ခန်းအတွက် ခိုင်ခံ့သော သစ်သားကုတင်။',
   },
   'bed-minecraft': {
@@ -78,7 +78,7 @@ const products = {
     dimensionsCm: { width: 110, depth: 190, height: 95 },
     weightKg: 48,
     material: 'Painted wood',
-    colours: ['Green', 'blue', 'yellow'],
+    colours: ['green', 'blue', 'yellow'],
     descriptionMM: 'ကလေးအိပ်ခန်းအတွက် အရောင်စုံပျော်ရွှင်ဖွယ် ကုတင်။',
   },
   'modern-wardrobe': {
@@ -88,7 +88,7 @@ const products = {
     dimensionsCm: { width: 120, depth: 60, height: 200 },
     weightKg: 68,
     material: 'Engineered wood',
-    colours: ['White', 'walnut'],
+    colours: ['white', 'walnut'],
     descriptionMM: 'အဝတ်အစားနှင့် ပစ္စည်းများကို စနစ်တကျသိမ်းဆည်းနိုင်သော ဗီရို။',
   },
   'wooden-wardrobe': {
@@ -98,7 +98,7 @@ const products = {
     dimensionsCm: { width: 100, depth: 55, height: 190 },
     weightKg: 61,
     material: 'Wood',
-    colours: ['Natural wood', 'dark brown'],
+    colours: ['natural wood', 'dark brown'],
     descriptionMM: 'သစ်သားအသားပေး ရိုးရာနှင့် ခေတ်မီပေါင်းစပ်ထားသော ဗီရို။',
   },
   'table-lamp': {
@@ -108,7 +108,7 @@ const products = {
     dimensionsCm: { width: 25, depth: 25, height: 48 },
     weightKg: 3,
     material: 'Metal and glass',
-    colours: ['Black', 'warm white'],
+    colours: ['black', 'warm white'],
     descriptionMM: 'စားပွဲနှင့် အိပ်ရာဘေးတွင် အသုံးပြုရန် သေးငယ်သော မီးအိမ်။',
   },
   'tree-lamp': {
@@ -118,7 +118,7 @@ const products = {
     dimensionsCm: { width: 45, depth: 45, height: 165 },
     weightKg: 7,
     material: 'Metal and fabric',
-    colours: ['Black', 'warm white'],
+    colours: ['black', 'warm white'],
     descriptionMM: 'ဧည့်ခန်းထောင့်တွင် ထားရှိရန် သစ်ပင်ပုံစံ မီးအိမ်။',
   },
 }

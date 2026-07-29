@@ -216,12 +216,11 @@ export const initScenePipelineModule = () => {
           const box = new THREE.Box3().setFromObject(model)
           const size = box.getSize(new THREE.Vector3())
           if (product?.dimensionsCm && size.x > 0 && size.y > 0 && size.z > 0) {
-            const { width, depth, height } = product.dimensionsCm
-            model.scale.set(
-              (width / 100) / size.x,
-              (height / 100) / size.y,
-              (depth / 100) / size.z,
-            )
+            const { height } = product.dimensionsCm
+            // Height is the least ambiguous axis; uniform scale preserves proportions
+            // because width/depth axis mapping varies between GLB assets.
+            const factor = (height / 100) / size.y
+            model.scale.set(factor, factor, factor)
           } else {
             // Explicit fallback for assets without usable product dimensions.
             const maxDim = Math.max(size.x, size.y, size.z)
@@ -416,6 +415,14 @@ export const initScenePipelineModule = () => {
           const touch = e.touches[0]
           const dx = touch.clientX - lastTouch1.clientX
           const dy = touch.clientY - lastTouch1.clientY
+          if (!touchStartPoint) {
+            touchStartPoint = {
+              x: touch.clientX,
+              y: touch.clientY,
+            }
+            lastTouch1 = touch
+            return
+          }
           const totalDx = touch.clientX - touchStartPoint.x
           const totalDy = touch.clientY - touchStartPoint.y
           if (Math.hypot(totalDx, totalDy) > tapMovementThreshold) {
@@ -484,6 +491,10 @@ export const initScenePipelineModule = () => {
         } else if (e.touches.length === 1) {
           touchState = 1
           lastTouch1 = e.touches[0]
+          touchStartPoint = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+          }
         }
       })
 
