@@ -2,10 +2,10 @@
 
 **AI Automation Specialist · n8n · Gemini · Facebook Messenger · AR commerce**
 
-This directory contains the documentation, contracts, and sample data for a
-Myanmar furniture and home-decoration sales agent. The agent will later be
-implemented as import-ready n8n workflows, following the structural conventions
-of the cosmetics Messenger agent while adapting the business rules to furniture.
+This directory contains the import-ready n8n workflows, documentation,
+contracts, and sample data for a Myanmar furniture and home-decoration sales
+agent. The workflows follow the structural conventions of the cosmetics
+Messenger agent while adapting the business rules to furniture.
 
 All prices, dimensions, fees, lead times, and stock values in `data/` are
 **sample placeholders for the shop owner to replace**. They are not production
