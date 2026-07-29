@@ -30,6 +30,52 @@ for path in paths:
     assert placeholders <= APPROVED_PLACEHOLDERS, (path, placeholders - APPROVED_PLACEHOLDERS)
     assert ('=' + '={{') not in text, path
 
+
+# Validate that connection output indexes are possible for the source node.
+output_index_limits = {
+    'n8n-nodes-base.code': 1,
+    'n8n-nodes-base.set': 1,
+    'n8n-nodes-base.httpRequest': 1,
+    'n8n-nodes-base.telegram': 1,
+    'n8n-nodes-base.googleSheets': 1,
+    'n8n-nodes-base.dataTable': 1,
+    'n8n-nodes-base.if': 2,
+}
+for path in paths:
+    data = json.load(open(path, encoding='utf-8'))
+    nodes = {node['name']: node for node in data['nodes']}
+    for source, outputs in data['connections'].items():
+        source_node = nodes[source]
+        if 'main' not in outputs:
+            continue
+        if source_node['type'] == 'n8n-nodes-base.switch':
+            max_outputs = len(source_node.get('parameters', {}).get('rules', {}).get('values', []))
+        else:
+            max_outputs = output_index_limits.get(source_node['type'])
+        if max_outputs is None:
+            continue
+        for output_index in range(len(outputs['main'])):
+            assert output_index < max_outputs, (path, source, output_index, max_outputs)
+
+# A synchronous executeWorkflow tool must not contain an orphaned Wait node.
+# Quote and payment waits are resumed by the Telegram handler, which POSTs the
+# execution's resumeUrl; detect that concrete repository-wide resume poster.
+resume_poster = any(
+    node.get('type') == 'n8n-nodes-base.httpRequest'
+    and node.get('parameters', {}).get('method') == 'POST'
+    and 'resumeUrl' in json.dumps(node.get('parameters', {}))
+    for path in paths
+    for node in json.load(open(path, encoding='utf-8'))['nodes']
+)
+for path in paths:
+    data = json.load(open(path, encoding='utf-8'))
+    has_execute_trigger = any(node['type'] == 'n8n-nodes-base.executeWorkflowTrigger' for node in data['nodes'])
+    has_wait = any(node['type'] == 'n8n-nodes-base.wait' for node in data['nodes'])
+    if has_execute_trigger and has_wait:
+        assert resume_poster, (path, 'wait has no repository resume poster')
+print('connection_output_indexes=PASS')
+print(f'execute_trigger_waits={"allowed_by_resume_poster" if resume_poster else "none"}')
+
 downstream_warnings = []
 replaced_output_types = {
     'n8n-nodes-base.httpRequest',

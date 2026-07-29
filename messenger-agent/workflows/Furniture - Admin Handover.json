@@ -59,7 +59,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const trigger = $('Execute Workflow Trigger').first().json || {};\nlet cartRow = {};\ntry { cartRow = $('Get Active Cart').first().json || {}; } catch (e) { cartRow = {}; }\nlet cart = {};\ntry { cart = JSON.parse(cartRow.ai_json || '{}'); } catch (e) { cart = {}; }\nconst items = Array.isArray(cart.items) ? cart.items : [];\nconst itemLines = items.length\n  ? items.map(item => `${item.name_mm || item.product_id} × ${item.quantity}`).join('၊ ')\n  : 'ခြင်းတောင်းအချက်အလက် မရှိသေးပါ';\nconst summary = String(trigger.summary || '').trim() || 'အေးဂျင့်က လူဝန်ထမ်းအကူအညီ လိုအပ်သည်ဟု သတ်မှတ်ထားပါသည်';\nconst requestedReason = String(trigger.reason || '').trim().toLowerCase();\nconst allowedReasons = ['complaint','custom/made-to-order','b2b/bulk','explicit human request','agent-uncertain'];\nconst reason = allowedReasons.includes(requestedReason) ? requestedReason : 'agent-uncertain';\nreturn [{ json: {\n  sender_id: String(trigger.sender_id || ''),\n  reason,\n  summary,\n  cart_summary: itemLines,\n  admin_text: `⚠️ <b>Human Handover လိုအပ်ပါသည်</b>\n\n<b>Customer FB ID:</b> ${trigger.sender_id || ''}\n<b>Reason:</b> ${reason}\n<b>Summary:</b> ${summary}\n<b>Cart:</b> ${itemLines}\n\nSystemRef: ${$execution.resumeUrl}`,\n  customer_payload: { recipient: { id: String(trigger.sender_id || '') }, messaging_type: 'RESPONSE', message: { text: 'ဝန်ထမ်းထံ အကြောင်းကြားပြီးပါပြီရှင်။ မကြာခင် ဝန်ထမ်းက ဆက်သွယ်ပေးပါမယ်ရှင်။' } }\n} }];"
+        "jsCode": "const trigger = $('Execute Workflow Trigger').first().json || {};\nlet cartRow = {};\ntry { cartRow = $('Get Active Cart').first().json || {}; } catch (e) { cartRow = {}; }\nlet cart = {};\ntry { cart = JSON.parse(cartRow.ai_json || '{}'); } catch (e) { cart = {}; }\nconst items = Array.isArray(cart.items) ? cart.items : [];\nconst itemLines = items.length\n  ? items.map(item => `${item.name_mm || item.product_id} × ${item.quantity}`).join('၊ ')\n  : 'ခြင်းတောင်းအချက်အလက် မရှိသေးပါ';\nconst summary = String(trigger.summary || '').trim() || 'အေးဂျင့်က လူဝန်ထမ်းအကူအညီ လိုအပ်သည်ဟု သတ်မှတ်ထားပါသည်';\nconst requestedReason = String(trigger.reason || '').trim().toLowerCase();\nconst allowedReasons = ['complaint','custom/made-to-order','b2b/bulk','explicit human request','agent-uncertain'];\nconst reason = allowedReasons.includes(requestedReason) ? requestedReason : 'agent-uncertain';\nreturn [{ json: {\n  sender_id: String(trigger.sender_id || ''),\n  reason,\n  summary,\n  cart_summary: itemLines,\n  admin_text: `⚠️ <b>Human Handover လိုအပ်ပါသည်</b>\n\n<b>Customer FB ID:</b> ${trigger.sender_id || ''}\n<b>Reason:</b> ${reason}\n<b>Summary:</b> ${summary}\n<b>Cart:</b> ${itemLines}\n\nAdmin can reply with <code>note &lt;text&gt;</code> to relay a message to this customer.`,\n  customer_payload: { recipient: { id: String(trigger.sender_id || '') }, messaging_type: 'RESPONSE', message: { text: 'ဝန်ထမ်းထံ အကြောင်းကြားပြီးပါပြီရှင်။ မကြာခင် ဝန်ထမ်းက ဆက်သွယ်ပေးပါမယ်ရှင်။' } }\n} }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -149,25 +149,6 @@
     },
     {
       "parameters": {
-        "resume": "webhook",
-        "incomingAuthentication": "basicAuth",
-        "httpMethod": "=POST",
-        "options": {
-          "webhookSuffix": ""
-        }
-      },
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        640,
-        0
-      ],
-      "id": "a2c7e4f8-9d03-4156-4c7b-3e8f0a5d2b97",
-      "name": "Wait for Handover Note",
-      "webhookId": "YOUR_WEBHOOK_ID"
-    },
-    {
-      "parameters": {
         "jsCode": "let data = {};\ntry { data = $('Build Admin Handover Alert').first().json || {}; } catch (e) {}\nreturn [{ json: { status: 'handover_requested', sender_id: data.sender_id || '', reason: data.reason || '', summary: data.summary || '' } }];"
       },
       "type": "n8n-nodes-base.code",
@@ -237,17 +218,6 @@
       ]
     },
     "Pass Thread Control": {
-      "main": [
-        [
-          {
-            "node": "Wait for Handover Note",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait for Handover Note": {
       "main": [
         [
           {

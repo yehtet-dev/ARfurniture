@@ -310,9 +310,7 @@
             "node": "Respond Lead Accepted",
             "type": "main",
             "index": 0
-          }
-        ],
-        [
+          },
           {
             "node": "Append Lead to Leads Sheet",
             "type": "main",
