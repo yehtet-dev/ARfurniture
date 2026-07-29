@@ -1,6 +1,8 @@
 // app.js is the main entry point for your three.js 8th Wall app.
 
 import { initScenePipelineModule } from './threejs-scene-init'
+import { createCaptureControls } from './ar-capture'
+import { createCapturePreview } from './ar-preview'
 import * as THREE from 'three';
 
 window.THREE = THREE
@@ -15,6 +17,8 @@ const startAR = () => {
       XR8.GlTextureRenderer.pipelineModule(),      // Draws the camera feed.
       XR8.Threejs.pipelineModule(),                // Creates a ThreeJS AR Scene.
       XR8.XrController.pipelineModule(),           // Enables SLAM tracking.
+      XR8.CanvasScreenshot.pipelineModule(),       // Enables still-image capture.
+      XR8.MediaRecorder.pipelineModule(),          // Enables video capture.
       LandingPage.pipelineModule(),         // Detects unsupported browsers and gives hints.
       XRExtras.FullWindowCanvas.pipelineModule(),  // Modifies the canvas to fill the window.
       XRExtras.Loading.pipelineModule(),           // Manages the loading screen on startup.
@@ -24,6 +28,8 @@ const startAR = () => {
     ])
 
     const canvas = document.getElementById('camerafeed')
+    createCaptureControls()
+    createCapturePreview()
     // Open the camera and start running the camera run loop.
     XR8.run({ canvas })
   }
@@ -51,11 +57,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Render tutorial steps
   const steps = [
-    { title: 'Pindai Permukaan', detail: 'Arahkan kamera ke permukaan datar seperti lantai atau meja, lalu gerakkan perangkat perlahan hingga muncul indikator penempatan.' },
-    { title: 'Pilih Model', detail: 'Pilih model furnitur yang ingin ditampilkan dari menu di bagian bawah layar.' },
-    { title: 'Tambahkan Model', detail: 'Tekan tombol "Tambahkan" untuk meletakkan model yang dipilih ke dalam ruangan.' },
-    { title: 'Atur Posisi', detail: 'Gunakan satu jari untuk menggeser model, dan dua jari untuk memutar (mencubit memutar) atau memperbesar/memperkecil (mencubit rentang).' },
-    { title: 'Hapus Model', detail: 'Pilih model yang ada di ruangan dengan mengetuknya, lalu tekan tombol "Hapus" di sudut kanan atas untuk menghapusnya.' }
+    { title: 'မျက်နှာပြင်စစ်ဆေးခြင်း', detail: 'ကြမ်းပြင် သို့မဟုတ် စားပွဲကဲ့သို့ ပြန့်ပြူးသောမျက်နှာပြင်ကို ကင်မရာဖြင့်ချိန်ပြီး နေရာချရန် အမှတ်အသားပေါ်လာသည်အထိ ဖုန်းကို ဖြည်းဖြည်းရွှေ့ပါ။' },
+    { title: 'မော်ဒယ်ရွေးချယ်ခြင်း', detail: 'အောက်ဘက်မီနူးမှ ပြသလိုသော ပရိဘောဂမော်ဒယ်ကို ရွေးချယ်ပါ။' },
+    { title: 'မော်ဒယ်ထည့်ခြင်း', detail: 'ရွေးချယ်ထားသော မော်ဒယ်ကို အခန်းထဲတွင် ထည့်ရန် “ထည့်မည်” ခလုတ်ကို နှိပ်ပါ။' },
+    { title: 'နေရာချိန်ညှိခြင်း', detail: 'လက်တစ်ချောင်းဖြင့် မော်ဒယ်ကို ရွှေ့နိုင်ပြီး လက်နှစ်ချောင်းဖြင့် လှည့်ခြင်းနှင့် အရွယ်အစားချိန်ညှိခြင်း ပြုလုပ်နိုင်ပါသည်။' },
+    { title: 'မော်ဒယ်ဖျက်ခြင်း', detail: 'အခန်းထဲရှိ မော်ဒယ်ကို နှိပ်ရွေးချယ်ပြီး ညာဘက်အပေါ်ထောင့်ရှိ “ဖျက်မည်” ခလုတ်ကို နှိပ်ပါ။' }
   ];
 
   const tutorialList = document.getElementById('tutorial-list');

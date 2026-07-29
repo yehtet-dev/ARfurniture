@@ -1,11 +1,13 @@
 // Define an 8th Wall XR Camera Pipeline Module that adds a cube to a threejs scene on startup.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import products from './data/products';
+import { createProductInfoPanel } from './product-info-panel';
 
 const modelsCatalog = [
   {
     id: "marble-coffee-table",
-    title: "Meja Kayu",
+    title: "ကျောက်ပြားကော်ဖီစားပွဲ",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781181257/3D%20Models/image/wood_table.png",
     model:
@@ -13,7 +15,7 @@ const modelsCatalog = [
   },
   {
     id: "white-table",
-    title: "Meja Putih",
+    title: "အဖြူရောင်ကော်ဖီစားပွဲ",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781173883/3D%20Models/image/marble-coffeetable.png",
     model:
@@ -21,7 +23,7 @@ const modelsCatalog = [
   },
   {
     id: "green-chair",
-    title: "Kursi Hijau",
+    title: "အစိမ်းရောင်သစ်သားထိုင်ခုံ",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/Wood_Chair.png",
     model:
@@ -29,7 +31,7 @@ const modelsCatalog = [
   },
   {
     id: "frog-chair",
-    title: "Kursi Kodok",
+    title: "ဖားပုံစံအလှဆင်ထိုင်ခုံ",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/frog_chair.png",
     model:
@@ -37,7 +39,7 @@ const modelsCatalog = [
   },
   {
     id: "modern-wood-door",
-    title: "Pintu Kayu Modern",
+    title: "ခေတ်မီသစ်သားတံခါး",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/modern_wood_door.png",
     model:
@@ -45,7 +47,7 @@ const modelsCatalog = [
   },
   {
     id: "modern-door",
-    title: "Pintu Modern",
+    title: "ခေတ်မီအဖြူရောင်တံခါး",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/modern_door.png",
     model:
@@ -53,7 +55,7 @@ const modelsCatalog = [
   },
   {
     id: "bed",
-    title: "Tempat Tidur",
+    title: "သစ်သားကုတင်",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/bed.png",
     model:
@@ -61,7 +63,7 @@ const modelsCatalog = [
   },
   {
     id: "bed-minecraft",
-    title: "Tempat Tidur Minecraft",
+    title: "ကလေးများအတွက် အရောင်စုံကုတင်",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/bed_minecraft.png",
     model:
@@ -69,7 +71,7 @@ const modelsCatalog = [
   },
   {
     id: "modern-wardrobe",
-    title: "Lemari Modern",
+    title: "ခေတ်မီအဝတ်ဗီရို",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781183501/3D%20Models/image/bed_wardrobe.png",
     model:
@@ -77,7 +79,7 @@ const modelsCatalog = [
   },
   {
     id: "wooden-wardrobe",
-    title: "Lemari Kayu",
+    title: "သစ်သားအဝတ်ဗီရို",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781183326/3D%20Models/image/wooden_drawer.png",
     model:
@@ -85,7 +87,7 @@ const modelsCatalog = [
   },
   {
     id: "table-lamp",
-    title: "Lampu Meja",
+    title: "အိပ်ခန်းစားပွဲမီးအိမ်",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/table_lamp.png",
     model:
@@ -93,7 +95,7 @@ const modelsCatalog = [
   },
   {
     id: "tree-lamp",
-    title: "Lampu Pohon",
+    title: "သစ်ပင်ပုံစံမီးအိမ်",
     image:
       "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/tree_lamp.png",
     model:
@@ -105,6 +107,8 @@ export const initScenePipelineModule = () => {
   const purple = 0xAD50FF
 
   let modelGroup
+  let productPanel = null
+  let xrCamera = null
 
   // Populates a cube into an XR scene and sets the initial camera position.
   const initXrScene = ({ scene, camera, renderer }) => {
@@ -155,12 +159,15 @@ export const initScenePipelineModule = () => {
     // XR8.Threejs.pipelineModule()'s onStart method.
     onStart: ({ canvas }) => {
       const { scene, camera, renderer } = XR8.Threejs.xrScene()  // Get the 3js scene from XR8.Threejs
+      xrCamera = camera
 
       initXrScene({ scene, camera, renderer })  // Add objects set the starting camera position.
 
       // Setup UI listeners
       const bottomMenu = document.getElementById('bottom-menu')
       const loader = new GLTFLoader()
+      productPanel = createProductInfoPanel()
+      window.addEventListener('ar:product-details', ({ detail }) => productPanel.open(detail))
 
       // Clear static HTML if any
       bottomMenu.innerHTML = ''
@@ -194,6 +201,15 @@ export const initScenePipelineModule = () => {
         } else {
           topRightMenu.style.display = 'none'
         }
+        window.dispatchEvent(new CustomEvent('ar:model-selected', {
+          detail: model
+            ? {
+                productId: model.userData.productId,
+                metadata: getProductMetadata(model.userData.productId),
+                anchor: model,
+              }
+            : null,
+        }))
       }
 
       deleteBtn.addEventListener('click', () => {
@@ -203,20 +219,30 @@ export const initScenePipelineModule = () => {
         }
       })
 
+      const getProductMetadata = (productId) => products[productId]
+
       const loadModel = (item) => {
         loader.load(item.model, (gltf) => {
           const instanceGroup = new THREE.Group()
           const model = gltf.scene.clone()
+          const product = getProductMetadata(item.id)
 
-          // Auto-scale and center
+          // Scale to the catalogued physical dimensions in metres.
           const box = new THREE.Box3().setFromObject(model)
           const size = box.getSize(new THREE.Vector3())
-          const maxDim = Math.max(size.x, size.y, size.z)
-
-          // Normalize scale so the largest dimension is 1 meter
-          if (maxDim > 0 && maxDim !== 1) {
-            const scale = 1 / maxDim
-            model.scale.set(scale, scale, scale)
+          if (product?.dimensionsCm && size.x > 0 && size.y > 0 && size.z > 0) {
+            const { height } = product.dimensionsCm
+            // Height is the least ambiguous axis; uniform scale preserves proportions
+            // because width/depth axis mapping varies between GLB assets.
+            const factor = (height / 100) / size.y
+            model.scale.set(factor, factor, factor)
+          } else {
+            // Explicit fallback for assets without usable product dimensions.
+            const maxDim = Math.max(size.x, size.y, size.z)
+            if (maxDim > 0 && maxDim !== 1) {
+              const scale = 1 / maxDim
+              model.scale.set(scale, scale, scale)
+            }
           }
 
           // Recompute box after scaling
@@ -245,7 +271,8 @@ export const initScenePipelineModule = () => {
             }
           })
 
-          instanceGroup.userData.title = item.title
+          instanceGroup.userData.productId = item.id
+          instanceGroup.userData.title = product?.nameMM || item.title
           instanceGroup.add(model)
 
           // Spawn 3.0 meters in front of the current camera position
@@ -306,7 +333,7 @@ export const initScenePipelineModule = () => {
 
           pendingModelToLoad = item
           addMenu.style.display = 'flex'
-          addBtn.textContent = `Tambahkan ${item.title}`
+          addBtn.textContent = `ထည့်မည် - ${products[item.id]?.nameMM || item.title}`
         })
 
         bottomMenu.appendChild(img)
@@ -316,6 +343,10 @@ export const initScenePipelineModule = () => {
       let lastTouch1 = null
       let lastTouch2 = null
       let touchMoved = false
+      let touchStartPoint = null
+      let lastTap = null
+      const tapMovementThreshold = 10
+      const doubleTapWindowMs = 280
 
       const getDistance = (t1, t2) => {
         return Math.sqrt(Math.pow(t1.clientX - t2.clientX, 2) + Math.pow(t1.clientY - t2.clientY, 2))
@@ -325,30 +356,97 @@ export const initScenePipelineModule = () => {
         return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX)
       }
 
+      const getModelAtPoint = (touch) => {
+        const rect = canvas.getBoundingClientRect()
+        const x = ((touch.clientX - rect.left) / rect.width) * 2 - 1
+        const y = -((touch.clientY - rect.top) / rect.height) * 2 + 1
+
+        const raycaster = new THREE.Raycaster()
+        raycaster.setFromCamera(new THREE.Vector2(x, y), camera)
+
+        const intersects = raycaster.intersectObjects(modelGroup.children, true)
+        if (intersects.length === 0) {
+          return null
+        }
+
+        let object = intersects[0].object
+        while (object.parent && object.parent !== modelGroup) {
+          object = object.parent
+        }
+        return object
+      }
+
+      const dispatchProductDetails = (model, touch) => {
+        const productId = model?.userData.productId
+        const metadata = productId ? getProductMetadata(productId) : null
+        if (!productId || !metadata) {
+          return
+        }
+
+        const worldPosition = new THREE.Vector3()
+        model.getWorldPosition(worldPosition)
+        worldPosition.project(camera)
+        const rect = canvas.getBoundingClientRect()
+        const screenPosition = {
+          x: rect.left + ((worldPosition.x + 1) / 2) * rect.width,
+          y: rect.top + ((1 - worldPosition.y) / 2) * rect.height,
+        }
+
+        window.dispatchEvent(new CustomEvent('ar:product-details', {
+          detail: {
+            productId,
+            metadata,
+            anchor: model,
+            screenPosition,
+            clientPosition: {
+              x: touch.clientX,
+              y: touch.clientY,
+            },
+          },
+        }))
+      }
+
       canvas.addEventListener('touchstart', (e) => {
         if (e.touches.length === 1) {
           touchState = 1
           lastTouch1 = e.touches[0]
+          touchStartPoint = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+          }
           touchMoved = false
         } else if (e.touches.length === 2) {
           touchState = 2
           lastTouch1 = e.touches[0]
           lastTouch2 = e.touches[1]
+          touchStartPoint = null
           touchMoved = true
         }
       }, { passive: false })
 
       canvas.addEventListener('touchmove', (e) => {
         e.preventDefault()
-        touchMoved = true
         if (touchState === 1 && e.touches.length === 1) {
           // Pan (Translate)
           const touch = e.touches[0]
           const dx = touch.clientX - lastTouch1.clientX
           const dy = touch.clientY - lastTouch1.clientY
+          if (!touchStartPoint) {
+            touchStartPoint = {
+              x: touch.clientX,
+              y: touch.clientY,
+            }
+            lastTouch1 = touch
+            return
+          }
+          const totalDx = touch.clientX - touchStartPoint.x
+          const totalDy = touch.clientY - touchStartPoint.y
+          if (Math.hypot(totalDx, totalDy) > tapMovementThreshold) {
+            touchMoved = true
+          }
 
           // Translate selected model (basic pixel to world unit mapping)
-          if (selectedModel) {
+          if (selectedModel && touchMoved) {
             selectedModel.position.x += dx * 0.005
             selectedModel.position.z += dy * 0.005
           }
@@ -383,31 +481,36 @@ export const initScenePipelineModule = () => {
       canvas.addEventListener('touchend', (e) => {
         if (touchState === 1 && !touchMoved && e.touches.length === 0 && lastTouch1) {
           // Tap! Raycast to select model
-          const rect = canvas.getBoundingClientRect()
-          const x = ((lastTouch1.clientX - rect.left) / rect.width) * 2 - 1
-          const y = -((lastTouch1.clientY - rect.top) / rect.height) * 2 + 1
+          const tappedModel = getModelAtPoint(lastTouch1)
+          if (tappedModel) {
+            selectModel(tappedModel)
 
-          const raycaster = new THREE.Raycaster()
-          raycaster.setFromCamera(new THREE.Vector2(x, y), camera)
-
-          const intersects = raycaster.intersectObjects(modelGroup.children, true)
-
-          if (intersects.length > 0) {
-            let object = intersects[0].object
-            while (object.parent && object.parent !== modelGroup) {
-              object = object.parent
+            const now = Date.now()
+            const isDoubleTap = lastTap
+              && now - lastTap.time <= doubleTapWindowMs
+              && lastTap.model === tappedModel
+            if (isDoubleTap) {
+              dispatchProductDetails(tappedModel, lastTouch1)
+              lastTap = null
+            } else {
+              lastTap = { model: tappedModel, time: now }
             }
-            selectModel(object)
           } else {
             selectModel(null)
+            lastTap = null
           }
         }
 
         if (e.touches.length === 0) {
           touchState = 0
+          touchStartPoint = null
         } else if (e.touches.length === 1) {
           touchState = 1
           lastTouch1 = e.touches[0]
+          touchStartPoint = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+          }
         }
       })
 
@@ -415,6 +518,33 @@ export const initScenePipelineModule = () => {
       XR8.XrController.updateCameraProjectionMatrix(
         { origin: camera.position, facing: camera.quaternion }
       )
+    },
+    onUpdate: () => {
+      if (!productPanel?.isOpen() || !xrCamera) {
+        return
+      }
+      const anchor = productPanel.getAnchor()
+      if (!anchor || !anchor.parent) {
+        productPanel.updatePosition(null, false)
+        return
+      }
+
+      const anchorPosition = new THREE.Vector3()
+      anchor.getWorldPosition(anchorPosition)
+      anchorPosition.project(xrCamera)
+      const visible = anchorPosition.z >= -1
+        && anchorPosition.z <= 1
+        && anchorPosition.x >= -1
+        && anchorPosition.x <= 1
+        && anchorPosition.y >= -1
+        && anchorPosition.y <= 1
+      const canvas = document.getElementById('camerafeed')
+      const rect = canvas.getBoundingClientRect()
+      const screenPosition = {
+        x: rect.left + ((anchorPosition.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - anchorPosition.y) / 2) * rect.height,
+      }
+      productPanel.updatePosition(screenPosition, visible)
     },
   }
 }

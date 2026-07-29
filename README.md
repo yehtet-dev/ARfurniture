@@ -38,3 +38,22 @@ This project relies on the [8th Wall Engine](https://www.npmjs.com/package/@8thw
 <script src="https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1/dist/landing-page.js" crossorigin="anonymous"></script>
 ```
+
+## AR commerce configuration
+
+Replace the placeholders in `src/ar-config.js` before publishing:
+
+- `YOUR_PAGE_USERNAME` — Facebook Page username for the Messenger referral link.
+- `YOUR_TELEGRAM_USERNAME` — Telegram username for order links.
+- `SHOP_DISPLAY_NAME` — shop name printed on captures.
+- `YOUR_CLOUDINARY_CLOUD_NAME` and `YOUR_CLOUDINARY_UPLOAD_PRESET` — unsigned
+  Cloudinary image fallback. Restrict the preset in Cloudinary to image formats,
+  a small maximum file size, and a dedicated folder; unsigned presets are
+  public and anyone can post to them.
+- `YOUR_AR_LEAD_WEBHOOK_URL` — the `walone-ar-lead` webhook URL. Lead events
+  contain no PII and fail silently if unavailable.
+
+Web Share with files is the primary photo/video sharing path. When unavailable,
+photos use the restricted unsigned Cloudinary preset before opening the
+Messenger or Telegram deep link; customers are told to attach manually if
+upload also fails.
