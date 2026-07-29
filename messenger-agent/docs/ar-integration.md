@@ -141,9 +141,13 @@ Current limitation: the AR app does **not yet read the `product` query
 parameter**. This is a follow-up task for the AR side and is out of scope for
 the Messenger agent phase.
 
-## AR lead webhook (P6)
+## AR lead webhook (P6, implemented)
 
-The future AR lead workflow will accept a POST JSON body:
+`Furniture - AR Lead Capture.json` accepts a POST JSON body at:
+
+```text
+/webhook/walone-ar-lead
+```
 
 ```json
 {
@@ -167,8 +171,10 @@ The future AR lead workflow will accept a POST JSON body:
 
 `productId` is the primary selected product. `productIds` may carry multiple
 products from a session. `senderRef` is an optional Messenger correlation
-reference, not a place to store a customer profile. The P6 workflow validates
-the product IDs and appends the event to the `Leads` Google Sheet.
+reference, not a place to store a customer profile. The workflow validates the
+event, Product_ID values, and non-PII shape before appending the event to the
+`Leads` Google Sheet. Names, phone numbers, email addresses, and physical
+addresses are rejected.
 
 ## Privacy
 

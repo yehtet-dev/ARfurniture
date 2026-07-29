@@ -1,0 +1,274 @@
+{
+  "name": "Furniture - Admin Handover",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sender_id"
+            },
+            {
+              "name": "reason"
+            },
+            {
+              "name": "summary"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -800,
+        0
+      ],
+      "id": "a6c1e8f2-3d47-4b90-8c15-7e2f4a9d6b31",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_ACTIVE_CARTS_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Active_Carts",
+          "cachedResultUrl": "/projects/YOUR_PROJECT_ID/datatables/YOUR_ACTIVE_CARTS_TABLE_ID"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sender_id",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.sender_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -560,
+        0
+      ],
+      "id": "b7d2f9a3-4e58-5c01-9d26-8f3a5b0c7e42",
+      "name": "Get Active Cart",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const trigger = $('Execute Workflow Trigger').first().json || {};\nlet cartRow = {};\ntry { cartRow = $('Get Active Cart').first().json || {}; } catch (e) { cartRow = {}; }\nlet cart = {};\ntry { cart = JSON.parse(cartRow.ai_json || '{}'); } catch (e) { cart = {}; }\nconst items = Array.isArray(cart.items) ? cart.items : [];\nconst itemLines = items.length\n  ? items.map(item => `${item.name_mm || item.product_id} × ${item.quantity}`).join('၊ ')\n  : 'ခြင်းတောင်းအချက်အလက် မရှိသေးပါ';\nconst summary = String(trigger.summary || '').trim() || 'အေးဂျင့်က လူဝန်ထမ်းအကူအညီ လိုအပ်သည်ဟု သတ်မှတ်ထားပါသည်';\nconst requestedReason = String(trigger.reason || '').trim().toLowerCase();\nconst allowedReasons = ['complaint','custom/made-to-order','b2b/bulk','explicit human request','agent-uncertain'];\nconst reason = allowedReasons.includes(requestedReason) ? requestedReason : 'agent-uncertain';\nreturn [{ json: {\n  sender_id: String(trigger.sender_id || ''),\n  reason,\n  summary,\n  cart_summary: itemLines,\n  admin_text: `⚠️ <b>Human Handover လိုအပ်ပါသည်</b>\n\n<b>Customer FB ID:</b> ${trigger.sender_id || ''}\n<b>Reason:</b> ${reason}\n<b>Summary:</b> ${summary}\n<b>Cart:</b> ${itemLines}\n\nSystemRef: ${$execution.resumeUrl}`,\n  customer_payload: { recipient: { id: String(trigger.sender_id || '') }, messaging_type: 'RESPONSE', message: { text: 'ဝန်ထမ်းထံ အကြောင်းကြားပြီးပါပြီရှင်။ မကြာခင် ဝန်ထမ်းက ဆက်သွယ်ပေးပါမယ်ရှင်။' } }\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        0
+      ],
+      "id": "c8e3a0b4-5f69-6d12-0e37-9a4b6c1d8f53",
+      "name": "Build Admin Handover Alert"
+    },
+    {
+      "parameters": {
+        "chatId": "=YOUR_CHAT_ID",
+        "text": "={{ $('Build Admin Handover Alert').first().json.admin_text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "d9f4b1c5-6a70-7e23-1f48-0b5c7d2e9a64",
+      "name": "Notify Admin on Telegram",
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "telegramApi": {
+          "id": "TWlA69tHPNjJo4sH",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/me/messages?access_token=YOUR_PAGE_ACCESS_TOKEN",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build Admin Handover Alert').first().json.customer_payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        160,
+        0
+      ],
+      "id": "e0a5c2d6-7b81-8f34-2a59-1c6d8e3f0b75",
+      "name": "Send Handover Acknowledgement",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/me/pass_thread_control",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({recipient:{id:$('Build Admin Handover Alert').first().json.sender_id},target_app_id:'YOUR_FACEBOOK_APP_ID',metadata:'Wal One Furniture human handover'}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "f1b6d3e7-8c92-9045-3b6a-2d7e9f4c1a86",
+      "name": "Pass Thread Control",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "lgZwqHYWCyZXVuSq",
+          "name": "AI Guru"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "incomingAuthentication": "basicAuth",
+        "httpMethod": "=POST",
+        "options": {
+          "webhookSuffix": ""
+        }
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        0
+      ],
+      "id": "a2c7e4f8-9d03-4156-4c7b-3e8f0a5d2b97",
+      "name": "Wait for Handover Note",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "let data = {};\ntry { data = $('Build Admin Handover Alert').first().json || {}; } catch (e) {}\nreturn [{ json: { status: 'handover_requested', sender_id: data.sender_id || '', reason: data.reason || '', summary: data.summary || '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "b3d8f5a9-0e14-4267-5d8c-4f9a1b6e3c08",
+      "name": "Return Handover Result"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Active Cart",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Active Cart": {
+      "main": [
+        [
+          {
+            "node": "Build Admin Handover Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Admin Handover Alert": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Admin on Telegram": {
+      "main": [
+        [
+          {
+            "node": "Send Handover Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Handover Acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Pass Thread Control",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass Thread Control": {
+      "main": [
+        [
+          {
+            "node": "Wait for Handover Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Handover Note": {
+      "main": [
+        [
+          {
+            "node": "Return Handover Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5c8e1a3d-7f9b-4c2e-8d6a-0b5f7e9c1a34",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "A7kP3mQ9xR2vL5sN",
+  "tags": []
+}

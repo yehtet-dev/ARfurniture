@@ -1,0 +1,348 @@
+{
+  "name": "Furniture - AR Lead Capture",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "walone-ar-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -800,
+        0
+      ],
+      "id": "c4e9a1d5-6f28-4b73-9d0e-2a7c5f8b1e64",
+      "name": "AR Lead Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json || {};\nconst allowedEvents = ['ar_view','ar_placed','ar_photo','ar_share','cta_messenger'];\nconst productIds = ['marble-coffee-table','white-table','green-chair','frog-chair','modern-wood-door','modern-door','bed','bed-minecraft','modern-wardrobe','wooden-wardrobe','table-lamp','tree-lamp'];\nconst allowedKeys = ['event','sessionId','productId','productIds','senderRef','device','timestamp'];\nconst errors = [];\nif (!body || typeof body !== 'object' || Array.isArray(body)) errors.push('JSON body must be an object');\nconst input = body && typeof body === 'object' ? body : {};\nconst unknownKeys = Object.keys(input).filter(key => !allowedKeys.includes(key));\nif (unknownKeys.length) errors.push(`Unsupported fields: ${unknownKeys.join(', ')}`);\nif (!allowedEvents.includes(String(input.event || ''))) errors.push('Unknown event');\nif (!String(input.sessionId || '').trim()) errors.push('sessionId is required');\nconst productId = String(input.productId || '').trim();\nif (!productIds.includes(productId)) errors.push('Unknown Product_ID');\nconst listedProducts = input.productIds === undefined ? [productId] : input.productIds;\nif (!Array.isArray(listedProducts) || !listedProducts.length || listedProducts.some(id => !productIds.includes(String(id)))) errors.push('productIds contains an unknown Product_ID');\nif (!String(input.device || '').trim()) errors.push('device is required');\nif (!String(input.timestamp || '').trim() || Number.isNaN(Date.parse(String(input.timestamp)))) errors.push('timestamp must be ISO-8601');\nif (input.senderRef !== undefined && typeof input.senderRef !== 'string') errors.push('senderRef must be a string');\nif (Object.keys(input).some(key => ['name','phone','email','address','customer_name','customer_phone'].includes(key))) errors.push('PII fields are not accepted');\nreturn [{ json: { valid: errors.length === 0, errors, payload: { event:String(input.event || ''), sessionId:String(input.sessionId || ''), productId, productIds:listedProducts.map(String), senderRef:String(input.senderRef || ''), device:String(input.device || ''), timestamp:String(input.timestamp || '') } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        0
+      ],
+      "id": "f7b2d4e8-9c51-7a06-2e31-5d0f8b6c4a97",
+      "name": "Validate AR Lead"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "p6lead",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -320,
+        0
+      ],
+      "id": "a8c3e5f9-0d62-4b17-8e30-6f1a9c5d7b28",
+      "name": "Lead Valid?"
+    },
+    {
+      "parameters": {
+        "jsCode": "let validated = {};\ntry { validated = $('Validate AR Lead').first().json || {}; } catch (e) {}\nconst payload = validated.payload || {};\nconst now = new Date().toISOString();\nconst suffix = Math.random().toString(36).slice(2,8).toUpperCase();\nconst lead_id = `LEAD-${Date.now()}-${suffix}`;\nreturn [{ json: { lead_id, Lead_ID:lead_id, Timestamp:payload.timestamp || now, Sender_ID:payload.senderRef || '', Source:'ar', Product_ID:payload.productId, Event:payload.event, Session_ID:payload.sessionId, Followed_Up:'FALSE', Notes:`device=${payload.device}; productIds=${payload.productIds.join(',')}` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "b9d4f6a0-1e73-5c28-9f41-7a2b6d8e0c35",
+      "name": "Build Lead Row"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead_ID": "={{ $json.Lead_ID }}",
+            "Timestamp": "={{ $json.Timestamp }}",
+            "Sender_ID": "={{ $json.Sender_ID }}",
+            "Source": "={{ $json.Source }}",
+            "Product_ID": "={{ $json.Product_ID }}",
+            "Event": "={{ $json.Event }}",
+            "Session_ID": "={{ $json.Session_ID }}",
+            "Followed_Up": "={{ $json.Followed_Up }}",
+            "Notes": "={{ $json.Notes }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Lead_ID",
+              "displayName": "Lead_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Sender_ID",
+              "displayName": "Sender_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Product_ID",
+              "displayName": "Product_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Event",
+              "displayName": "Event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Followed_Up",
+              "displayName": "Followed_Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        -80
+      ],
+      "id": "c0e5a7b1-2f84-6d39-0a52-8c3e7f1b5d96",
+      "name": "Append Lead to Leads Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GTOnKzQi6CDRzrHA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let row = {};\ntry { row = $('Build Lead Row').first().json || {}; } catch (e) {}\nreturn [{ json: { status:'accepted', lead_id:row.lead_id || '', product_id:row.Product_ID || '', event:row.Event || '' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -80
+      ],
+      "id": "d1f6b8c2-3a95-7e40-1b63-9d5f2a8c6e07",
+      "name": "Return Lead Result"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status:\"rejected\",errors:$json.errors || [\"Invalid AR lead\"]}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -80,
+        160
+      ],
+      "id": "e6a1c3f7-8b40-6d95-1f20-4c9e7a0b3d86",
+      "name": "Respond Lead Rejected"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status:'accepted',lead_id:$json.lead_id}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -80,
+        -160
+      ],
+      "id": "d5f0b2e6-7a39-5c84-0e1f-3b8d6a9c2f75",
+      "name": "Respond Lead Accepted"
+    }
+  ],
+  "connections": {
+    "AR Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate AR Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AR Lead": {
+      "main": [
+        [
+          {
+            "node": "Lead Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Valid?": {
+      "main": [
+        [
+          {
+            "node": "Build Lead Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Lead Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Lead Row": {
+      "main": [
+        [
+          {
+            "node": "Respond Lead Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append Lead to Leads Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Lead to Leads Sheet": {
+      "main": [
+        [
+          {
+            "node": "Return Lead Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6d9f2b4e-8a1c-5e7f-0b3d-6a9c2e4f8b17",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5c63e1e3f07ac87c82d219fef349d069c81140a0dd45a3c346253ac0488b9830"
+  },
+  "id": "C8mR4vL1xP7sN5qT",
+  "tags": []
+}
