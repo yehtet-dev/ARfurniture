@@ -138,7 +138,10 @@ export const createProductInfoPanel = () => {
     const margin = 12
     const panelWidth = panel.offsetWidth || 320
     const panelHeight = panel.offsetHeight || 300
-    const x = Math.min(Math.max(screenPosition.x, panelWidth / 2 + margin), window.innerWidth - panelWidth / 2 - margin)
+    const x = Math.min(
+      Math.max(screenPosition.x - panelWidth / 2, margin),
+      window.innerWidth - panelWidth - margin,
+    )
     const y = Math.min(
       Math.max(screenPosition.y - panelHeight - 18, margin),
       window.innerHeight - panelHeight - margin,

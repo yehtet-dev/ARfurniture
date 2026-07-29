@@ -4,7 +4,7 @@
 
 
 :root {
-  --font-sans: "Manrope Variable", sans-serif;
+  --font-sans: "Manrope Variable", "Noto Sans Myanmar", sans-serif;
 }
 
 body {
