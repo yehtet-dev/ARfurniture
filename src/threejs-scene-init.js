@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import products from './data/products';
+import { createProductInfoPanel } from './product-info-panel';
 
 const modelsCatalog = [
   {
@@ -106,6 +107,8 @@ export const initScenePipelineModule = () => {
   const purple = 0xAD50FF
 
   let modelGroup
+  let productPanel = null
+  let xrCamera = null
 
   // Populates a cube into an XR scene and sets the initial camera position.
   const initXrScene = ({ scene, camera, renderer }) => {
@@ -156,12 +159,15 @@ export const initScenePipelineModule = () => {
     // XR8.Threejs.pipelineModule()'s onStart method.
     onStart: ({ canvas }) => {
       const { scene, camera, renderer } = XR8.Threejs.xrScene()  // Get the 3js scene from XR8.Threejs
+      xrCamera = camera
 
       initXrScene({ scene, camera, renderer })  // Add objects set the starting camera position.
 
       // Setup UI listeners
       const bottomMenu = document.getElementById('bottom-menu')
       const loader = new GLTFLoader()
+      productPanel = createProductInfoPanel()
+      window.addEventListener('ar:product-details', ({ detail }) => productPanel.open(detail))
 
       // Clear static HTML if any
       bottomMenu.innerHTML = ''
@@ -381,6 +387,7 @@ export const initScenePipelineModule = () => {
           detail: {
             productId,
             metadata,
+            anchor: model,
             screenPosition,
             clientPosition: {
               x: touch.clientX,
@@ -502,6 +509,33 @@ export const initScenePipelineModule = () => {
       XR8.XrController.updateCameraProjectionMatrix(
         { origin: camera.position, facing: camera.quaternion }
       )
+    },
+    onUpdate: () => {
+      if (!productPanel?.isOpen() || !xrCamera) {
+        return
+      }
+      const anchor = productPanel.getAnchor()
+      if (!anchor || !anchor.parent) {
+        productPanel.updatePosition(null, false)
+        return
+      }
+
+      const anchorPosition = new THREE.Vector3()
+      anchor.getWorldPosition(anchorPosition)
+      anchorPosition.project(xrCamera)
+      const visible = anchorPosition.z >= -1
+        && anchorPosition.z <= 1
+        && anchorPosition.x >= -1
+        && anchorPosition.x <= 1
+        && anchorPosition.y >= -1
+        && anchorPosition.y <= 1
+      const canvas = document.getElementById('camerafeed')
+      const rect = canvas.getBoundingClientRect()
+      const screenPosition = {
+        x: rect.left + ((anchorPosition.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - anchorPosition.y) / 2) * rect.height,
+      }
+      productPanel.updatePosition(screenPosition, visible)
     },
   }
 }
