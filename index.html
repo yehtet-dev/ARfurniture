@@ -98,9 +98,11 @@
       </div>
 
       <div id="placement-hud" class="placement-hud" aria-live="polite">
-        <div class="placement-hud__reticle" aria-hidden="true"></div>
-        <p id="placement-status">Ground plane tracking ရရန် ဖုန်းကို ကြမ်းပြင်ပေါ် ဖြည်းဖြည်းချိန်ပါ။</p>
-        <dl class="placement-hud__measurements">
+        <button id="placement-hud-toggle" class="placement-hud__toggle" type="button" aria-expanded="true" aria-controls="placement-hud-content">‹</button>
+        <div id="placement-hud-content" class="placement-hud__content">
+          <div class="placement-hud__reticle" aria-hidden="true"></div>
+          <p id="placement-status">Ground plane tracking ရရန် ဖုန်းကို ကြမ်းပြင်ပေါ် ဖြည်းဖြည်းချိန်ပါ။</p>
+          <dl class="placement-hud__measurements">
           <div>
             <dt>အကွာအဝေး</dt>
             <dd id="measurement-distance">Tracking ရှာနေသည်</dd>
@@ -113,8 +115,9 @@
             <dt>Model Size</dt>
             <dd id="measurement-size">ပစ္စည်းရွေးပါ</dd>
           </div>
-        </dl>
-        <span id="placement-cta">အောက်က catalog မှ model ရွေးပါ</span>
+          </dl>
+          <span id="placement-cta">အောက်က catalog မှ model ရွေးပါ</span>
+        </div>
       </div>
 
       <!-- Bottom menu for models -->
@@ -128,7 +131,7 @@
       </div>
 
       <!-- Popup Add button -->
-      <div id="add-menu" style="display: none;" class="absolute bottom-32 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
+      <div id="add-menu" style="display: none;" class="absolute bottom-32 left-4 z-20 flex flex-col items-start">
         <button id="add-btn" class="btn btn-primary">ထည့်မည်</button>
       </div>
     </div>
