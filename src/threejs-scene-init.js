@@ -216,7 +216,16 @@ export const initScenePipelineModule = () => {
       const measurementScale = document.getElementById('measurement-scale')
       const measurementSize = document.getElementById('measurement-size')
       const placementCta = document.getElementById('placement-cta')
+      const placementHud = document.getElementById('placement-hud')
+      const placementHudToggle = document.getElementById('placement-hud-toggle')
+      const screenReticle = document.querySelector('.placement-hud__reticle')
       let selectedModel = null
+
+      placementHudToggle.addEventListener('click', () => {
+        const collapsed = placementHud.classList.toggle('is-collapsed')
+        placementHudToggle.setAttribute('aria-expanded', String(!collapsed))
+        placementHudToggle.textContent = collapsed ? '›' : '‹'
+      })
 
       const selectModel = (model) => {
         // Remove highlight from previously selected model
@@ -300,9 +309,13 @@ export const initScenePipelineModule = () => {
         measurementDistance.textContent = placementValid
           ? `${measurementFormatter.format(distanceMetres)} m`
           : 'Tracking ရှာနေသည်'
+        const selectedProduct = pendingModelToLoad ? getProductMetadata(pendingModelToLoad.id) : null
         measurementScale.textContent = placementValid
-          ? '1 Three.js unit = 1 metre'
+          ? selectedProduct?.dimensionsCm
+            ? `Real scale: ${getDimensionsLabel(selectedProduct)}`
+            : '1 Three.js unit = 1 metre'
           : 'ဖုန်းကို ကြမ်းပြင်ပေါ် ဖြည်းဖြည်းချိန်ပါ'
+        screenReticle.classList.toggle('is-searching', !placementValid)
         placementStatus.textContent = placementValid
           ? 'အပြာရောင် tracking point ကို နေရာချလိုသည့် ကြမ်းပြင်ပေါ် ချိန်ပြီး ထည့်မည် ကိုနှိပ်ပါ။'
           : 'Ground plane tracking ရရန် ဖုန်းကို ဘယ်/ညာ ဖြည်းဖြည်းရွှေ့ပါ။'
@@ -317,15 +330,13 @@ export const initScenePipelineModule = () => {
           const model = gltf.scene.clone()
           const product = getProductMetadata(item.id)
 
-          // Scale to the catalogued physical dimensions in metres.
+          // Scale each GLB bounding-box axis to the catalogued physical dimensions in metres.
+          // 8th Wall/Three.js world units are metres, so the placed object now matches product info.
           const box = new THREE.Box3().setFromObject(model)
           const size = box.getSize(new THREE.Vector3())
           if (product?.dimensionsCm && size.x > 0 && size.y > 0 && size.z > 0) {
-            const { height } = product.dimensionsCm
-            // Height is the least ambiguous axis; uniform scale preserves proportions
-            // because width/depth axis mapping varies between GLB assets.
-            const factor = (height / 100) / size.y
-            model.scale.set(factor, factor, factor)
+            const { width, depth, height } = product.dimensionsCm
+            model.scale.set((width / 100) / size.x, (height / 100) / size.y, (depth / 100) / size.z)
           } else {
             // Explicit fallback for assets without usable product dimensions.
             const maxDim = Math.max(size.x, size.y, size.z)
@@ -363,6 +374,7 @@ export const initScenePipelineModule = () => {
 
           instanceGroup.userData.productId = item.id
           instanceGroup.userData.title = product?.nameMM || item.title
+          instanceGroup.userData.realWorldDimensionsCm = product?.dimensionsCm || null
           instanceGroup.add(model)
 
           // Place exactly at the active ground-plane tracking point. The 8th Wall world scale
@@ -536,8 +548,10 @@ export const initScenePipelineModule = () => {
 
           // Translate selected model (basic pixel to world unit mapping)
           if (selectedModel && touchMoved) {
-            selectedModel.position.x += dx * 0.005
-            selectedModel.position.z += dy * 0.005
+            const dragScale = Math.max(0.0025, Math.min(0.008, camera.position.y * 0.003))
+            selectedModel.position.x += dx * dragScale
+            selectedModel.position.z += dy * dragScale
+            selectedModel.position.y = 0
           }
 
           lastTouch1 = touch
@@ -553,9 +567,10 @@ export const initScenePipelineModule = () => {
           const lastAngle = getAngle(lastTouch1, lastTouch2)
 
           if (selectedModel) {
-            // Scale
+            // Scale uniformly from the real-world catalog baseline so manual resizing keeps proportions.
             const scaleDiff = dist / lastDist
-            selectedModel.scale.multiplyScalar(scaleDiff)
+            const nextScale = THREE.MathUtils.clamp(selectedModel.scale.x * scaleDiff, 0.25, 3)
+            selectedModel.scale.setScalar(nextScale)
 
             // Rotate
             const angleDiff = angle - lastAngle
