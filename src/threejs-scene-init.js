@@ -109,6 +109,12 @@ export const initScenePipelineModule = () => {
   let modelGroup
   let productPanel = null
   let xrCamera = null
+  let placementReticle = null
+  let placementValid = false
+  const reticlePosition = new THREE.Vector3()
+  const cameraGroundPosition = new THREE.Vector3()
+  const measurementFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+  let updatePlacementMeasurements = () => {}
 
   // Populates a cube into an XR scene and sets the initial camera position.
   const initXrScene = ({ scene, camera, renderer }) => {
@@ -143,6 +149,36 @@ export const initScenePipelineModule = () => {
     plane.receiveShadow = true
     scene.add(plane)
 
+    // Ground-plane tracking reticle: this is the visual target users align with the real floor.
+    const reticleGroup = new THREE.Group()
+    reticleGroup.name = 'ground-placement-reticle'
+
+    const ringGeometry = new THREE.RingGeometry(0.22, 0.29, 64)
+    ringGeometry.rotateX(-Math.PI / 2)
+    const ringMaterial = new THREE.MeshBasicMaterial({
+      color: 0x57e8ff,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+    const ring = new THREE.Mesh(ringGeometry, ringMaterial)
+    reticleGroup.add(ring)
+
+    const crossMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+    const crossGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-0.18, 0.004, 0),
+      new THREE.Vector3(0.18, 0.004, 0),
+      new THREE.Vector3(0, 0.004, -0.18),
+      new THREE.Vector3(0, 0.004, 0.18),
+    ])
+    const cross = new THREE.LineSegments(crossGeometry, crossMaterial)
+    reticleGroup.add(cross)
+
+    reticleGroup.visible = false
+    scene.add(reticleGroup)
+    placementReticle = reticleGroup
+
     // Set the initial camera position relative to the scene we just laid out. This must be at a
     // height greater than y=0.
     camera.position.set(0, 2, 2)
@@ -175,6 +211,11 @@ export const initScenePipelineModule = () => {
       const topRightMenu = document.getElementById('top-right-menu')
       const modelTitleLabel = document.getElementById('model-title')
       const deleteBtn = document.getElementById('delete-btn')
+      const placementStatus = document.getElementById('placement-status')
+      const measurementDistance = document.getElementById('measurement-distance')
+      const measurementScale = document.getElementById('measurement-scale')
+      const measurementSize = document.getElementById('measurement-size')
+      const placementCta = document.getElementById('placement-cta')
       let selectedModel = null
 
       const selectModel = (model) => {
@@ -220,6 +261,55 @@ export const initScenePipelineModule = () => {
       })
 
       const getProductMetadata = (productId) => products[productId]
+
+      const getDimensionsLabel = (product) => {
+        if (!product?.dimensionsCm) {
+          return 'အရွယ်အစား မသတ်မှတ်ထားပါ'
+        }
+        const { width, depth, height } = product.dimensionsCm
+        return `${width} × ${depth} × ${height} cm`
+      }
+
+      const getGroundPointAtScreenCenter = (target = new THREE.Vector3()) => {
+        const raycaster = new THREE.Raycaster()
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera)
+        const denominator = raycaster.ray.direction.y
+        if (Math.abs(denominator) < 0.0001) {
+          return null
+        }
+        const distance = -raycaster.ray.origin.y / denominator
+        if (distance <= 0 || distance > 12) {
+          return null
+        }
+        return target.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, distance)
+      }
+
+      updatePlacementMeasurements = () => {
+        const groundPoint = getGroundPointAtScreenCenter(reticlePosition)
+        placementValid = Boolean(groundPoint)
+        if (placementReticle) {
+          placementReticle.visible = placementValid
+          if (placementValid) {
+            placementReticle.position.copy(reticlePosition)
+            placementReticle.rotation.y += 0.035
+          }
+        }
+
+        cameraGroundPosition.set(camera.position.x, 0, camera.position.z)
+        const distanceMetres = placementValid ? cameraGroundPosition.distanceTo(reticlePosition) : null
+        measurementDistance.textContent = placementValid
+          ? `${measurementFormatter.format(distanceMetres)} m`
+          : 'Tracking ရှာနေသည်'
+        measurementScale.textContent = placementValid
+          ? '1 Three.js unit = 1 metre'
+          : 'ဖုန်းကို ကြမ်းပြင်ပေါ် ဖြည်းဖြည်းချိန်ပါ'
+        placementStatus.textContent = placementValid
+          ? 'အပြာရောင် tracking point ကို နေရာချလိုသည့် ကြမ်းပြင်ပေါ် ချိန်ပြီး ထည့်မည် ကိုနှိပ်ပါ။'
+          : 'Ground plane tracking ရရန် ဖုန်းကို ဘယ်/ညာ ဖြည်းဖြည်းရွှေ့ပါ။'
+        if (addBtn) {
+          addBtn.disabled = !placementValid || !pendingModelToLoad
+        }
+      }
 
       const loadModel = (item) => {
         loader.load(item.model, (gltf) => {
@@ -275,20 +365,12 @@ export const initScenePipelineModule = () => {
           instanceGroup.userData.title = product?.nameMM || item.title
           instanceGroup.add(model)
 
-          // Spawn 3.0 meters in front of the current camera position
-          const spawnDistance = 3.0
-          const cameraDirection = new THREE.Vector3()
-          camera.getWorldDirection(cameraDirection)
-          cameraDirection.y = 0 // Keep horizontal
-
-          if (cameraDirection.lengthSq() > 0.0001) {
-            cameraDirection.normalize()
-          } else {
-            cameraDirection.set(0, 0, -1)
-          }
-
-          const spawnPosition = camera.position.clone().add(cameraDirection.multiplyScalar(spawnDistance))
-          spawnPosition.y = 0 // Ensure it's on the ground
+          // Place exactly at the active ground-plane tracking point. The 8th Wall world scale
+          // is metres, and the model was already scaled from catalogued physical dimensions.
+          const spawnPosition = placementValid
+            ? reticlePosition.clone()
+            : getGroundPointAtScreenCenter(new THREE.Vector3()) || new THREE.Vector3(0, 0, -3)
+          spawnPosition.y = 0
 
           instanceGroup.position.copy(spawnPosition)
 
@@ -296,7 +378,7 @@ export const initScenePipelineModule = () => {
           instanceGroup.lookAt(new THREE.Vector3(camera.position.x, 0, camera.position.z))
 
           modelGroup.add(instanceGroup)
-          selectModel(instanceGroup)
+          selectModel(null)
         }, undefined, (error) => {
           console.error('Error loading model:', error)
         })
@@ -316,6 +398,9 @@ export const initScenePipelineModule = () => {
             m.classList.remove('ring', 'ring-primary', 'ring-8')
           })
           pendingModelToLoad = null
+          measurementSize.textContent = 'ပစ္စည်းရွေးပါ'
+          placementCta.textContent = 'အောက်က catalog မှ model ရွေးပါ'
+          updatePlacementMeasurements()
         }
       })
 
@@ -333,7 +418,11 @@ export const initScenePipelineModule = () => {
 
           pendingModelToLoad = item
           addMenu.style.display = 'flex'
-          addBtn.textContent = `ထည့်မည် - ${products[item.id]?.nameMM || item.title}`
+          const product = products[item.id]
+          addBtn.textContent = `Tracking Point တွင် ထည့်မည် - ${product?.nameMM || item.title}`
+          measurementSize.textContent = getDimensionsLabel(product)
+          placementCta.textContent = 'Tracking point ကို ချိန်ပြီး button တစ်ချက်နှိပ်ပါ'
+          updatePlacementMeasurements()
         })
 
         bottomMenu.appendChild(img)
@@ -483,7 +572,8 @@ export const initScenePipelineModule = () => {
           // Tap! Raycast to select model
           const tappedModel = getModelAtPoint(lastTouch1)
           if (tappedModel) {
-            selectModel(tappedModel)
+            const wasSelected = selectedModel === tappedModel
+            selectModel(wasSelected ? null : tappedModel)
 
             const now = Date.now()
             const isDoubleTap = lastTap
@@ -514,12 +604,15 @@ export const initScenePipelineModule = () => {
         }
       })
 
+      updatePlacementMeasurements()
+
       // Sync the xr controller's 6DoF position and camera paremeters with our scene.
       XR8.XrController.updateCameraProjectionMatrix(
         { origin: camera.position, facing: camera.quaternion }
       )
     },
     onUpdate: () => {
+      updatePlacementMeasurements()
       if (!productPanel?.isOpen() || !xrCamera) {
         return
       }

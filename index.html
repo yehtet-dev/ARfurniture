@@ -97,6 +97,26 @@
         </section>
       </div>
 
+      <div id="placement-hud" class="placement-hud" aria-live="polite">
+        <div class="placement-hud__reticle" aria-hidden="true"></div>
+        <p id="placement-status">Ground plane tracking ရရန် ဖုန်းကို ကြမ်းပြင်ပေါ် ဖြည်းဖြည်းချိန်ပါ။</p>
+        <dl class="placement-hud__measurements">
+          <div>
+            <dt>အကွာအဝေး</dt>
+            <dd id="measurement-distance">Tracking ရှာနေသည်</dd>
+          </div>
+          <div>
+            <dt>AR Scale</dt>
+            <dd id="measurement-scale">1 Three.js unit = 1 metre</dd>
+          </div>
+          <div>
+            <dt>Model Size</dt>
+            <dd id="measurement-size">ပစ္စည်းရွေးပါ</dd>
+          </div>
+        </dl>
+        <span id="placement-cta">အောက်က catalog မှ model ရွေးပါ</span>
+      </div>
+
       <!-- Bottom menu for models -->
       <div id="bottom-menu" class="absolute bottom-0 left-0 scrollbar-none w-full flex overflow-x-auto bg-base-100 p-4 z-10 gap-4">
       </div>
