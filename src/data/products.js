@@ -14,7 +14,7 @@ const products = {
   'dresser': {
     nameMM: 'အံဆွဲခုံ',
     nameEN: 'Dresser',
-    priceMMK: 245000
+    priceMMK: 245000,
     dimensionsCm: { width: 100, depth: 55, height: 42 },
     weightKg: 24,
     material: 'Painted wood',
