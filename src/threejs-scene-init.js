@@ -55,11 +55,11 @@ const modelsCatalog = [
   },
   {
     id: "bed",
-    title: "သစ်သားကုတင်",
+    title: "Leather Sofa",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/bed.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785480574/bandicam_2026-07-31_13-49-06-395_xapgey.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180061/3D%20Models/bed.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785480374/leather_sofa_clzwsq.glb",
   },
   {
     id: "bed-minecraft",
