@@ -6,20 +6,20 @@ import { createProductInfoPanel } from './product-info-panel';
 
 const modelsCatalog = [
   {
-    id: "marble-coffee-table",
-    title: "ကျောက်ပြားကော်ဖီစားပွဲ",
+    id: "armchair",
+    title: "",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781181257/3D%20Models/image/wood_table.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785474502/arm_chair__furniture_gifpxl.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781181179/3D%20Models/wood_table.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785474502/arm_chair__furniture_gifpxl.glb",
   },
   {
-    id: "white-table",
-    title: "အဖြူရောင်ကော်ဖီစားပွဲ",
+    id: "dresser",
+    title: "Dresser",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781173883/3D%20Models/image/marble-coffeetable.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785475097/furniture_-_dresser_rkhlpf.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781173756/3D%20Models/marble_coffee_table.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785475097/furniture_-_dresser_rkhlpf.glb",
   },
   {
     id: "green-chair",
