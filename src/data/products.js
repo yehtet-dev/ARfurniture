@@ -42,14 +42,14 @@ const products = {
     descriptionMM: 'အလှဆင်ခန်းများအတွက် ထူးခြားသော ထိုင်ခုံ။',
   },
   'modern-wood-door': {
-    nameMM: 'ခေတ်မီသစ်သားတံခါး',
-    nameEN: 'Modern Wood Door',
+    nameMM: 'ဆိုဖာထိုင်ခုံ',
+    nameEN: 'Sofa Chair',
     priceMMK: 480000,
     dimensionsCm: { width: 90, depth: 8, height: 210 },
     weightKg: 42,
     material: 'Wood',
     colours: ['natural wood', 'brown'],
-    descriptionMM: 'ဝင်ပေါက်နှင့် အခန်းတံခါးအတွက် ခေတ်မီသစ်သားဒီဇိုင်း။',
+    descriptionMM: 'ဧည့်ခန်းအတွက် ဆိုဖာခုံဒီဇိုင်း။',
   },
   'modern-door': {
     nameMM: 'ခေတ်မီအဖြူရောင်တံခါး',
