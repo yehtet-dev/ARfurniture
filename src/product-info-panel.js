@@ -1,4 +1,4 @@
-import AR_CONFIG from './ar-config'
+import { buildMessengerUrl, buildTelegramUrl, copyOrderMessage } from './contact-links'
 import { buildOrderMessage } from './order-message'
 import { messengerIcon, telegramIcon } from './brand-icons'
 
@@ -100,7 +100,8 @@ export const createProductInfoPanel = () => {
     const orderMessage = buildOrderMessage({ productId, metadata })
     messengerButton.onclick = (event) => {
       event.stopPropagation()
-      const url = `https://m.me/${AR_CONFIG.pageUsername}?ref=product_${productId}`
+      copyOrderMessage(orderMessage)
+      const url = buildMessengerUrl({ productId })
       window.dispatchEvent(new CustomEvent('ar:cta-click', {
         detail: { channel: 'messenger', productId, metadata, orderMessage, url },
       }))
@@ -108,7 +109,7 @@ export const createProductInfoPanel = () => {
     }
     telegramButton.onclick = (event) => {
       event.stopPropagation()
-      const url = `https://t.me/${AR_CONFIG.telegramUsername}?text=${encodeURIComponent(orderMessage)}`
+      const url = buildTelegramUrl({ text: orderMessage })
       window.dispatchEvent(new CustomEvent('ar:cta-click', {
         detail: { channel: 'telegram', productId, metadata, orderMessage, url },
       }))

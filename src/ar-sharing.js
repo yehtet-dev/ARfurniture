@@ -1,4 +1,5 @@
 import AR_CONFIG from './ar-config'
+import { buildMessengerUrl, buildTelegramUrl, copyOrderMessage } from './contact-links'
 import { buildOrderMessage } from './order-message'
 
 const fallbackMessage = 'ဓာတ်ပုံကို ကိုယ်တိုင်ပူးတွဲပေးပို့ပါရှင်။'
@@ -16,15 +17,6 @@ const productDetails = ({ productId, metadata } = {}) => ({
   productId: productId || undefined,
   metadata,
 })
-
-const copyToClipboard = async (text, navigatorObject = navigator) => {
-  try {
-    await navigatorObject?.clipboard?.writeText(text)
-    return true
-  } catch {
-    return false
-  }
-}
 
 export const canShareFile = (file, navigatorObject = navigator) => {
   if (!file || typeof navigatorObject?.share !== 'function') {
@@ -97,10 +89,9 @@ const uploadPhoto = async (file, onProgress) => {
 const buildDestinationUrl = ({ channel, productId, text }) => {
   if (channel === 'messenger') {
     // Messenger referral carries the Product_ID; its ref URL cannot also prefill free text.
-    const ref = productId ? `product_${productId}` : 'support'
-    return `https://m.me/${AR_CONFIG.pageUsername}?ref=${ref}`
+    return buildMessengerUrl({ productId })
   }
-  return `https://t.me/${AR_CONFIG.telegramUsername}?text=${encodeURIComponent(text)}`
+  return buildTelegramUrl({ text })
 }
 
 const openDestination = (url) => {
@@ -158,7 +149,7 @@ export const shareCapture = async ({
   // The m.me referral link carries the Product_ID but cannot prefill text, so the
   // order message (and any uploaded photo link) goes to the clipboard to paste.
   const copied = channel === 'messenger'
-    ? await copyToClipboard(destinationText, navigatorObject)
+    ? await copyOrderMessage(destinationText, navigatorObject)
     : false
   const url = buildDestinationUrl({ channel, productId, text: destinationText })
   open(url)
