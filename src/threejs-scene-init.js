@@ -22,20 +22,20 @@ const modelsCatalog = [
       "https://res.cloudinary.com/lfupufmw/image/upload/v1785475097/furniture_-_dresser_rkhlpf.glb",
   },
   {
-    id: "green-chair",
-    title: "အစိမ်းရောင်သစ်သားထိုင်ခုံ",
+    id: "coffee-table",
+    title: "ကော်ဖီခုံ",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/Wood_Chair.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785476671/round_table_furniture_model_pfgsuy.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180061/3D%20Models/wood_chair.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785476051/round_table_furniture_model_v1buym.glb",
   },
   {
     id: "frog-chair",
-    title: "ဖားပုံစံအလှဆင်ထိုင်ခုံ",
+    title: "ထိုင်ခုံ",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/frog_chair.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785478120/armchair_patricia_ivwvp2.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180061/3D%20Models/frog_chair.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785478120/armchair_patricia_ivwvp2.glb",
   },
   {
     id: "modern-wood-door",
