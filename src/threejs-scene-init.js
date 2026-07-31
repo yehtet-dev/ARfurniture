@@ -39,19 +39,19 @@ const modelsCatalog = [
   },
   {
     id: "modern-wood-door",
-    title: "ခေတ်မီသစ်သားတံခါး",
+    title: "ဆိုဖာခုံ",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/modern_wood_door.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785479321/sofa_patricia_st8whi.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180061/3D%20Models/modern_wood_door.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785479321/sofa_patricia_st8whi.glb",
   },
   {
     id: "modern-door",
-    title: "ခေတ်မီအဖြူရောင်တံခါး",
+    title: "‌ခေတ်ဟောင်းထိုင်ခုံ",
     image:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180327/3D%20Models/image/modern_door.png",
+      "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785479780/bovenkamp_vintage_chair_1950s_lhcfkq.jpg",
     model:
-      "https://res.cloudinary.com/dv6fgxnug/image/upload/v1781180061/3D%20Models/modern_door.glb",
+      "https://res.cloudinary.com/lfupufmw/image/upload/v1785479780/bovenkamp_vintage_chair_1950s_lhcfkq.glb",
   },
   {
     id: "bed",
