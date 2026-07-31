@@ -697,3 +697,56 @@ body {
   }
 }
 
+
+.ar-buy-button {
+  position: fixed;
+  z-index: 29;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  min-height: 42px;
+  padding: 8px 16px;
+  color: #00131a;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, #57e8ff, #f6faff 48%, #a66cff);
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 28%), 0 0 24px rgb(87 232 255 / 42%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -112%) scale(.86);
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1), filter 160ms ease;
+}
+
+.ar-buy-button.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -112%) scale(1);
+}
+
+.ar-buy-button::after {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  content: '';
+  background: inherit;
+  border-right: 1px solid rgb(255 255 255 / 62%);
+  border-bottom: 1px solid rgb(255 255 255 / 62%);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.ar-buy-button:hover,
+.ar-buy-button:focus-visible {
+  filter: brightness(1.08);
+  outline: 2px solid rgb(255 255 255 / 90%);
+  outline-offset: 3px;
+}
+
+.ar-buy-button:active {
+  transform: translate(-50%, -112%) scale(.95);
+}

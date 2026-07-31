@@ -111,10 +111,14 @@ export const initScenePipelineModule = () => {
   let xrCamera = null
   let placementReticle = null
   let placementValid = false
+  let buyButtonController = null
+  let activeParticleBursts = []
   const reticlePosition = new THREE.Vector3()
   const cameraGroundPosition = new THREE.Vector3()
   const measurementFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
   let updatePlacementMeasurements = () => {}
+  let updateMagicParticles = () => {}
+  let selectedModel = null
 
   // Populates a cube into an XR scene and sets the initial camera position.
   const initXrScene = ({ scene, camera, renderer }) => {
@@ -179,6 +183,16 @@ export const initScenePipelineModule = () => {
     scene.add(reticleGroup)
     placementReticle = reticleGroup
 
+    const particleGeometry = new THREE.SphereGeometry(0.018, 8, 8)
+    const particleMaterial = new THREE.MeshBasicMaterial({
+      color: 0xcaf8ff,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    scene.userData.magicParticleTemplate = { particleGeometry, particleMaterial }
+
     // Set the initial camera position relative to the scene we just laid out. This must be at a
     // height greater than y=0.
     camera.position.set(0, 2, 2)
@@ -205,6 +219,67 @@ export const initScenePipelineModule = () => {
       productPanel = createProductInfoPanel()
       window.addEventListener('ar:product-details', ({ detail }) => productPanel.open(detail))
 
+      const createBuyButtonController = () => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.id = 'ar-buy-button'
+        button.className = 'ar-buy-button'
+        button.textContent = 'ဝယ်မည်'
+        button.hidden = true
+        button.setAttribute('aria-hidden', 'true')
+        button.addEventListener('click', (event) => {
+          event.stopPropagation()
+          if (selectedModel) {
+            dispatchProductDetails(selectedModel, {
+              clientX: button.offsetLeft + button.offsetWidth / 2,
+              clientY: button.offsetTop + button.offsetHeight / 2,
+            })
+          }
+        })
+        ;['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup'].forEach((eventName) => {
+          button.addEventListener(eventName, (event) => event.stopPropagation(), { passive: eventName !== 'touchmove' })
+        })
+        document.getElementById('ar-ui').appendChild(button)
+
+        const hide = () => {
+          button.hidden = true
+          button.setAttribute('aria-hidden', 'true')
+          button.classList.remove('is-visible')
+        }
+
+        const show = () => {
+          button.hidden = false
+          button.setAttribute('aria-hidden', 'false')
+          requestAnimationFrame(() => button.classList.add('is-visible'))
+        }
+
+        const updatePosition = (anchor) => {
+          if (!anchor || !anchor.parent) {
+            hide()
+            return
+          }
+          const box = new THREE.Box3().setFromObject(anchor)
+          const topCenter = box.getCenter(new THREE.Vector3())
+          topCenter.y = box.max.y + 0.14
+          topCenter.project(camera)
+          const visible = topCenter.z >= -1 && topCenter.z <= 1 && topCenter.x >= -1 && topCenter.x <= 1 && topCenter.y >= -1 && topCenter.y <= 1
+          if (!visible) {
+            button.classList.remove('is-visible')
+            return
+          }
+          const rect = canvas.getBoundingClientRect()
+          const x = rect.left + ((topCenter.x + 1) / 2) * rect.width
+          const y = rect.top + ((1 - topCenter.y) / 2) * rect.height
+          button.style.left = `${x}px`
+          button.style.top = `${y}px`
+          show()
+        }
+
+        return { hide, updatePosition }
+      }
+
+      buyButtonController = createBuyButtonController()
+
       // Clear static HTML if any
       bottomMenu.innerHTML = ''
 
@@ -219,8 +294,6 @@ export const initScenePipelineModule = () => {
       const placementHud = document.getElementById('placement-hud')
       const placementHudToggle = document.getElementById('placement-hud-toggle')
       const screenReticle = document.querySelector('.placement-hud__reticle')
-      let selectedModel = null
-
       placementHudToggle.addEventListener('click', () => {
         const collapsed = placementHud.classList.toggle('is-collapsed')
         placementHudToggle.setAttribute('aria-expanded', String(!collapsed))
@@ -250,6 +323,8 @@ export const initScenePipelineModule = () => {
           })
         } else {
           topRightMenu.style.display = 'none'
+          buyButtonController?.hide()
+          productPanel?.close()
         }
         window.dispatchEvent(new CustomEvent('ar:model-selected', {
           detail: model
@@ -390,7 +465,9 @@ export const initScenePipelineModule = () => {
           instanceGroup.lookAt(new THREE.Vector3(camera.position.x, 0, camera.position.z))
 
           modelGroup.add(instanceGroup)
-          selectModel(null)
+          selectModel(instanceGroup)
+          playMagicParticleEffect(instanceGroup)
+          buyButtonController?.updatePosition(instanceGroup)
         }, undefined, (error) => {
           console.error('Error loading model:', error)
         })
@@ -445,9 +522,7 @@ export const initScenePipelineModule = () => {
       let lastTouch2 = null
       let touchMoved = false
       let touchStartPoint = null
-      let lastTap = null
       const tapMovementThreshold = 10
-      const doubleTapWindowMs = 280
 
       const getDistance = (t1, t2) => {
         return Math.sqrt(Math.pow(t1.clientX - t2.clientX, 2) + Math.pow(t1.clientY - t2.clientY, 2))
@@ -455,6 +530,55 @@ export const initScenePipelineModule = () => {
 
       const getAngle = (t1, t2) => {
         return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX)
+      }
+
+      const playMagicParticleEffect = (model) => {
+        if (!model || !scene.userData.magicParticleTemplate) {
+          return
+        }
+        const { particleGeometry, particleMaterial } = scene.userData.magicParticleTemplate
+        const box = new THREE.Box3().setFromObject(model)
+        const center = box.getCenter(new THREE.Vector3())
+        const radius = Math.max(0.18, box.getSize(new THREE.Vector3()).length() * 0.18)
+        const burst = new THREE.Group()
+        burst.name = 'magic-touch-particles'
+        burst.position.copy(center)
+
+        const particles = Array.from({ length: 34 }, () => {
+          const particle = new THREE.Mesh(particleGeometry, particleMaterial.clone())
+          const direction = new THREE.Vector3(
+            THREE.MathUtils.randFloatSpread(1),
+            THREE.MathUtils.randFloat(0.2, 1.25),
+            THREE.MathUtils.randFloatSpread(1),
+          ).normalize()
+          particle.position.copy(direction).multiplyScalar(THREE.MathUtils.randFloat(0.03, radius * 0.35))
+          particle.userData.velocity = direction.multiplyScalar(THREE.MathUtils.randFloat(0.006, 0.022))
+          particle.userData.spin = THREE.MathUtils.randFloat(0.025, 0.08)
+          burst.add(particle)
+          return particle
+        })
+
+        scene.add(burst)
+        activeParticleBursts.push({ burst, particles, startedAt: performance.now(), duration: 900 })
+      }
+
+      updateMagicParticles = () => {
+        const now = performance.now()
+        activeParticleBursts = activeParticleBursts.filter(({ burst, particles, startedAt, duration }) => {
+          const progress = Math.min(1, (now - startedAt) / duration)
+          particles.forEach((particle) => {
+            particle.position.add(particle.userData.velocity)
+            particle.rotation.y += particle.userData.spin
+            particle.scale.setScalar(1 + progress * 2.2)
+            particle.material.opacity = 0.95 * (1 - progress)
+          })
+          if (progress >= 1) {
+            burst.parent?.remove(burst)
+            particles.forEach((particle) => particle.material.dispose())
+            return false
+          }
+          return true
+        })
       }
 
       const getModelAtPoint = (touch) => {
@@ -516,6 +640,12 @@ export const initScenePipelineModule = () => {
             y: e.touches[0].clientY,
           }
           touchMoved = false
+          const touchedModel = getModelAtPoint(lastTouch1)
+          if (touchedModel) {
+            selectModel(touchedModel)
+            playMagicParticleEffect(touchedModel)
+            buyButtonController?.updatePosition(touchedModel)
+          }
         } else if (e.touches.length === 2) {
           touchState = 2
           lastTouch1 = e.touches[0]
@@ -552,6 +682,7 @@ export const initScenePipelineModule = () => {
             selectedModel.position.x += dx * dragScale
             selectedModel.position.z += dy * dragScale
             selectedModel.position.y = 0
+            buyButtonController?.updatePosition(selectedModel)
           }
 
           lastTouch1 = touch
@@ -575,6 +706,7 @@ export const initScenePipelineModule = () => {
             // Rotate
             const angleDiff = angle - lastAngle
             selectedModel.rotation.y -= angleDiff
+            buyButtonController?.updatePosition(selectedModel)
           }
 
           lastTouch1 = t1
@@ -584,25 +716,14 @@ export const initScenePipelineModule = () => {
 
       canvas.addEventListener('touchend', (e) => {
         if (touchState === 1 && !touchMoved && e.touches.length === 0 && lastTouch1) {
-          // Tap! Raycast to select model
+          // A tap on any object immediately selects it and shows the attached buy button.
           const tappedModel = getModelAtPoint(lastTouch1)
           if (tappedModel) {
-            const wasSelected = selectedModel === tappedModel
-            selectModel(wasSelected ? null : tappedModel)
-
-            const now = Date.now()
-            const isDoubleTap = lastTap
-              && now - lastTap.time <= doubleTapWindowMs
-              && lastTap.model === tappedModel
-            if (isDoubleTap) {
-              dispatchProductDetails(tappedModel, lastTouch1)
-              lastTap = null
-            } else {
-              lastTap = { model: tappedModel, time: now }
-            }
+            selectModel(tappedModel)
+            playMagicParticleEffect(tappedModel)
+            buyButtonController?.updatePosition(tappedModel)
           } else {
             selectModel(null)
-            lastTap = null
           }
         }
 
@@ -628,6 +749,8 @@ export const initScenePipelineModule = () => {
     },
     onUpdate: () => {
       updatePlacementMeasurements()
+      updateMagicParticles()
+      buyButtonController?.updatePosition(selectedModel)
       if (!productPanel?.isOpen() || !xrCamera) {
         return
       }
