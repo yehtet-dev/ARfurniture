@@ -52,14 +52,14 @@ const products = {
     descriptionMM: 'ဧည့်ခန်းအတွက် ဆိုဖာခုံဒီဇိုင်း။',
   },
   'modern-door': {
-    nameMM: 'ခေတ်မီအဖြူရောင်တံခါး',
-    nameEN: 'Modern Interior Door',
+    nameMM: 'ခေတ်ဟောင်းထိုင်ခုံ',
+    nameEN: 'Old Airm Chair',
     priceMMK: 420000,
     dimensionsCm: { width: 90, depth: 8, height: 210 },
     weightKg: 38,
     material: 'Engineered wood',
     colours: ['white', 'charcoal'],
-    descriptionMM: 'ရိုးရှင်းသော ခေတ်မီအတွင်းခန်းတံခါး။',
+    descriptionMM: 'ရိုးရှင်းသော ခေတ်ဟောင်းထိုင်ခုံ',
   },
   bed: {
     nameMM: 'သစ်သားကုတင်',
