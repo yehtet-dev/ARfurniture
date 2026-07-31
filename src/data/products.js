@@ -62,14 +62,14 @@ const products = {
     descriptionMM: 'ရိုးရှင်းသော ခေတ်ဟောင်းထိုင်ခုံ',
   },
   bed: {
-    nameMM: 'သစ်သားကုတင်',
-    nameEN: 'Wooden Bed',
+    nameMM: 'Leather ဆိုဖာ',
+    nameEN: 'Leather Sofa',
     priceMMK: 850000,
     dimensionsCm: { width: 160, depth: 200, height: 100 },
     weightKg: 55,
     material: 'Wood frame',
     colours: ['natural wood', 'walnut'],
-    descriptionMM: 'လူကြီးအိပ်ခန်းအတွက် ခိုင်ခံ့သော သစ်သားကုတင်။',
+    descriptionMM: 'ဧည့်ခန်းအတွက် ခမ်းနားသည့် Leather ဆိုဖာ',
   },
   'bed-minecraft': {
     nameMM: 'ကလေးများအတွက် အရောင်စုံကုတင်',
