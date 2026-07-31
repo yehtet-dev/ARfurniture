@@ -1,25 +1,25 @@
 // Sample shop values seeded from messenger-agent/data/inventory-sample.csv; replace before production.
 
 const products = {
-  'marble-coffee-table': {
-    nameMM: 'ကျောက်ပြားကော်ဖီစားပွဲ',
-    nameEN: 'Marble Coffee Table',
+  'armchair': {
+    nameMM: 'ထိုင်ခုံ',
+    nameEN: 'Arm Chair',
     priceMMK: 285000,
     dimensionsCm: { width: 110, depth: 60, height: 45 },
     weightKg: 28,
     material: 'Wood and marble-look top',
     colours: ['brown', 'white'],
-    descriptionMM: 'ဧည့်ခန်းအတွက် ခေတ်မီကျောက်ပြားပုံစံ ကော်ဖီစားပွဲ။',
+    descriptionMM: 'အလုပ်ခန်းအတွက် ခေတ်မီထိုင်ခုံ ',
   },
-  'white-table': {
-    nameMM: 'အဖြူရောင်ကော်ဖီစားပွဲ',
-    nameEN: 'White Coffee Table',
-    priceMMK: 245000,
+  'dresser': {
+    nameMM: 'အံဆွဲခုံ',
+    nameEN: 'Dresser',
+    priceMMK: 245000
     dimensionsCm: { width: 100, depth: 55, height: 42 },
     weightKg: 24,
     material: 'Painted wood',
     colours: ['white', 'light wood'],
-    descriptionMM: 'သန့်ရှင်းရိုးရှင်းသော ဧည့်ခန်းအလှဆင်စားပွဲ။',
+    descriptionMM: 'သန့်ရှင်းရိုးရှင်းသော ဧည့်ခန်းအလှဆင်ခုံ။',
   },
   'green-chair': {
     nameMM: 'အစိမ်းရောင်သစ်သားထိုင်ခုံ',
