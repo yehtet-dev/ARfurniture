@@ -286,6 +286,7 @@ export const initScenePipelineModule = () => {
       const topRightMenu = document.getElementById('top-right-menu')
       const modelTitleLabel = document.getElementById('model-title')
       const deleteBtn = document.getElementById('delete-btn')
+      const resetTransformBtn = document.getElementById('reset-transform-btn')
       const placementStatus = document.getElementById('placement-status')
       const measurementDistance = document.getElementById('measurement-distance')
       const measurementScale = document.getElementById('measurement-scale')
@@ -301,26 +302,11 @@ export const initScenePipelineModule = () => {
       })
 
       const selectModel = (model) => {
-        // Remove highlight from previously selected model
-        if (selectedModel) {
-          selectedModel.traverse((node) => {
-            if (node.isMesh && node.material && node.userData.originalEmissive !== undefined) {
-              node.material.emissive.setHex(node.userData.originalEmissive)
-            }
-          })
-        }
-
         selectedModel = model
 
         if (model) {
           topRightMenu.style.display = 'flex'
           modelTitleLabel.textContent = model.userData.title || 'Model'
-          // Add highlight overlay (Contrasting Blue)
-          model.traverse((node) => {
-            if (node.isMesh && node.material) {
-              node.material.emissive.setHex(0x0088ff) // High contrast blue
-            }
-          })
         } else {
           topRightMenu.style.display = 'none'
           buyButtonController?.hide()
@@ -336,6 +322,24 @@ export const initScenePipelineModule = () => {
             : null,
         }))
       }
+
+      const resetSelectedModelTransform = () => {
+        if (!selectedModel) {
+          return
+        }
+        const initialTransform = selectedModel.userData.initialTransform
+        if (initialTransform) {
+          selectedModel.position.copy(initialTransform.position)
+          selectedModel.rotation.copy(initialTransform.rotation)
+          selectedModel.scale.copy(initialTransform.scale)
+        } else {
+          selectedModel.position.y = 0
+          selectedModel.scale.set(1, 1, 1)
+        }
+        buyButtonController?.updatePosition(selectedModel)
+      }
+
+      resetTransformBtn.addEventListener('click', resetSelectedModelTransform)
 
       deleteBtn.addEventListener('click', () => {
         if (selectedModel) {
@@ -387,8 +391,8 @@ export const initScenePipelineModule = () => {
         const selectedProduct = pendingModelToLoad ? getProductMetadata(pendingModelToLoad.id) : null
         measurementScale.textContent = placementValid
           ? selectedProduct?.dimensionsCm
-            ? `Real scale: ${getDimensionsLabel(selectedProduct)}`
-            : '1 Three.js unit = 1 metre'
+            ? `အရွယ်အစားမှန်: ${getDimensionsLabel(selectedProduct)}`
+            : 'Catalog size မရှိသေးပါ — မူရင်း model အရွယ်ကိုသာ ပြထားသည်'
           : 'ဖုန်းကို ကြမ်းပြင်ပေါ် ဖြည်းဖြည်းချိန်ပါ'
         screenReticle.classList.toggle('is-searching', !placementValid)
         placementStatus.textContent = placementValid
@@ -435,14 +439,9 @@ export const initScenePipelineModule = () => {
               node.castShadow = true
               node.receiveShadow = true
 
-              // Clone material so we can highlight instances independently
+              // Clone material per instance so each placed model can render independently.
               if (node.material) {
                 node.material = node.material.clone()
-                if (node.material.emissive) {
-                  node.userData.originalEmissive = node.material.emissive.getHex()
-                } else {
-                  node.userData.originalEmissive = 0x000000
-                }
               }
             }
           })
@@ -463,6 +462,11 @@ export const initScenePipelineModule = () => {
 
           // Make the object face the user (camera)
           instanceGroup.lookAt(new THREE.Vector3(camera.position.x, 0, camera.position.z))
+          instanceGroup.userData.initialTransform = {
+            position: instanceGroup.position.clone(),
+            rotation: instanceGroup.rotation.clone(),
+            scale: instanceGroup.scale.clone(),
+          }
 
           modelGroup.add(instanceGroup)
           selectModel(instanceGroup)
@@ -522,11 +526,9 @@ export const initScenePipelineModule = () => {
       let lastTouch2 = null
       let touchMoved = false
       let touchStartPoint = null
+      let dragGroundOffset = null
+      const dragGroundPoint = new THREE.Vector3()
       const tapMovementThreshold = 10
-
-      const getDistance = (t1, t2) => {
-        return Math.sqrt(Math.pow(t1.clientX - t2.clientX, 2) + Math.pow(t1.clientY - t2.clientY, 2))
-      }
 
       const getAngle = (t1, t2) => {
         return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX)
@@ -601,6 +603,23 @@ export const initScenePipelineModule = () => {
         return object
       }
 
+      const getGroundPointAtTouch = (touch, target = new THREE.Vector3()) => {
+        const rect = canvas.getBoundingClientRect()
+        const x = ((touch.clientX - rect.left) / rect.width) * 2 - 1
+        const y = -((touch.clientY - rect.top) / rect.height) * 2 + 1
+        const raycaster = new THREE.Raycaster()
+        raycaster.setFromCamera(new THREE.Vector2(x, y), camera)
+        const denominator = raycaster.ray.direction.y
+        if (Math.abs(denominator) < 0.0001) {
+          return null
+        }
+        const distance = -raycaster.ray.origin.y / denominator
+        if (distance <= 0 || distance > 20) {
+          return null
+        }
+        return target.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, distance)
+      }
+
       const dispatchProductDetails = (model, touch) => {
         const productId = model?.userData.productId
         const metadata = productId ? getProductMetadata(productId) : null
@@ -639,18 +658,25 @@ export const initScenePipelineModule = () => {
             x: e.touches[0].clientX,
             y: e.touches[0].clientY,
           }
+          dragGroundOffset = selectedModel && getModelAtPoint(lastTouch1) === selectedModel
+            ? selectedModel.position.clone().sub(getGroundPointAtTouch(lastTouch1, dragGroundPoint) || selectedModel.position)
+            : null
           touchMoved = false
           const touchedModel = getModelAtPoint(lastTouch1)
           if (touchedModel) {
             selectModel(touchedModel)
-            playMagicParticleEffect(touchedModel)
+            const groundPoint = getGroundPointAtTouch(lastTouch1, dragGroundPoint)
+            dragGroundOffset = groundPoint ? touchedModel.position.clone().sub(groundPoint) : null
             buyButtonController?.updatePosition(touchedModel)
+          } else {
+            dragGroundOffset = null
           }
         } else if (e.touches.length === 2) {
           touchState = 2
           lastTouch1 = e.touches[0]
           lastTouch2 = e.touches[1]
           touchStartPoint = null
+          dragGroundOffset = null
           touchMoved = true
         }
       }, { passive: false })
@@ -676,34 +702,31 @@ export const initScenePipelineModule = () => {
             touchMoved = true
           }
 
-          // Translate selected model (basic pixel to world unit mapping)
+          // Move selected model by following the real floor point under the user's finger.
           if (selectedModel && touchMoved) {
-            const dragScale = Math.max(0.0025, Math.min(0.008, camera.position.y * 0.003))
-            selectedModel.position.x += dx * dragScale
-            selectedModel.position.z += dy * dragScale
+            const groundPoint = getGroundPointAtTouch(touch, dragGroundPoint)
+            if (groundPoint && dragGroundOffset) {
+              selectedModel.position.copy(groundPoint.add(dragGroundOffset))
+            } else {
+              const dragScale = Math.max(0.0025, Math.min(0.008, camera.position.y * 0.003))
+              selectedModel.position.x += dx * dragScale
+              selectedModel.position.z += dy * dragScale
+            }
             selectedModel.position.y = 0
             buyButtonController?.updatePosition(selectedModel)
           }
 
           lastTouch1 = touch
         } else if (touchState === 2 && e.touches.length === 2) {
-          // Pinch & Rotate
+          // Two-finger rotate; scale stays locked to the product's real-world dimensions.
           const t1 = e.touches[0]
           const t2 = e.touches[1]
 
-          const dist = getDistance(t1, t2)
           const angle = getAngle(t1, t2)
-
-          const lastDist = getDistance(lastTouch1, lastTouch2)
           const lastAngle = getAngle(lastTouch1, lastTouch2)
 
           if (selectedModel) {
-            // Scale uniformly from the real-world catalog baseline so manual resizing keeps proportions.
-            const scaleDiff = dist / lastDist
-            const nextScale = THREE.MathUtils.clamp(selectedModel.scale.x * scaleDiff, 0.25, 3)
-            selectedModel.scale.setScalar(nextScale)
-
-            // Rotate
+            // Two-finger gesture rotates only. Scaling is locked to catalogued real-world size.
             const angleDiff = angle - lastAngle
             selectedModel.rotation.y -= angleDiff
             buyButtonController?.updatePosition(selectedModel)
@@ -720,7 +743,6 @@ export const initScenePipelineModule = () => {
           const tappedModel = getModelAtPoint(lastTouch1)
           if (tappedModel) {
             selectModel(tappedModel)
-            playMagicParticleEffect(tappedModel)
             buyButtonController?.updatePosition(tappedModel)
           } else {
             selectModel(null)
@@ -730,6 +752,7 @@ export const initScenePipelineModule = () => {
         if (e.touches.length === 0) {
           touchState = 0
           touchStartPoint = null
+          dragGroundOffset = null
         } else if (e.touches.length === 1) {
           touchState = 1
           lastTouch1 = e.touches[0]
