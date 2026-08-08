@@ -88,10 +88,10 @@ const uploadPhoto = async (file, onProgress) => {
 
 const buildDestinationUrl = ({ channel, productId, text }) => {
   if (channel === 'messenger') {
-    // Messenger referral carries the Product_ID; its ref URL cannot also prefill free text.
+    // The channel referral carries the Product_ID; its URL cannot also prefill free text.
     return buildMessengerUrl({ productId })
   }
-  return buildTelegramUrl({ text })
+  return buildTelegramUrl({ productId })
 }
 
 const openDestination = (url) => {
@@ -146,12 +146,12 @@ export const shareCapture = async ({
     captureLabel,
   })
   const destinationText = photoUrl ? text : `${text} ${fallbackMessage}`
-  // The m.me referral link carries the Product_ID but cannot prefill text, so the
+  // Channel referrals carry the Product_ID but cannot prefill free text, so the
   // order message (and any uploaded photo link) goes to the clipboard to paste.
-  const copied = channel === 'messenger'
+  const copied = channel === 'messenger' || channel === 'telegram'
     ? await copyOrderMessage(destinationText, navigatorObject)
     : false
-  const url = buildDestinationUrl({ channel, productId, text: destinationText })
+  const url = buildDestinationUrl({ channel, productId })
   open(url)
   return {
     method: 'link',

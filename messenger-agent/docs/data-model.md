@@ -1,6 +1,6 @@
 # Furniture Messenger Agent data model
 
-This is the authoritative Phase 1 schema for the future n8n Messenger agent.
+This is the authoritative schema for the n8n Messenger agent.
 Column names are intentionally stable so Google Sheets, n8n Data Tables, the
 AR catalog, and workflow expressions can share the same contract.
 
@@ -12,17 +12,17 @@ fees, customer records, or order records.
 
 | Column | Type | Example | Notes |
 | --- | --- | --- | --- |
-| `Product_ID` | string | `marble-coffee-table` | Kebab-case. **MUST equal the AR app model id.** |
-| `Name_MM` | string | `ကျောက်ပြားကော်ဖီစားပွဲ` | Burmese Unicode customer-facing name. |
-| `Name_EN` | string | `Marble Coffee Table` | English internal/catalog name. |
+| `Product_ID` | string | `armchair` | Kebab-case. **MUST equal the AR app model id.** |
+| `Name_MM` | string | `ထိုင်ခုံ` | Burmese Unicode customer-facing name. |
+| `Name_EN` | string | `Arm Chair` | English internal/catalog name. |
 | `Category` | string | `Tables` | Use a stable category vocabulary. |
 | `Room` | string | `Living Room` | Primary room placement. |
 | `Style` | string | `Modern` | Style/filter label. |
 | `Material` | string | `Wood and marble-look top` | Main construction/material description. |
-| `Colors` | string | `Brown, white` | Comma-separated color values. |
-| `Width_cm` | number | `110` | Overall width in centimetres. |
-| `Depth_cm` | number | `60` | Overall depth in centimetres. |
-| `Height_cm` | number | `45` | Overall height in centimetres. |
+| `Colors` | string | `brown, white` | Comma-separated color values. |
+| `Width_cm` | number | `70` | Overall width in centimetres. |
+| `Depth_cm` | number | `70` | Overall depth in centimetres. |
+| `Height_cm` | number | `100` | Overall height in centimetres. |
 | `Weight_kg` | number | `28` | Shipping/room-fit weight. |
 | `Price` | number | `285000` | Base price in MMK; sample only. |
 | `Discount_Percent` | number | `5` | Percentage discount, sample only. |
@@ -35,7 +35,7 @@ fees, customer records, or order records.
 | `Description_MM` | string | `ဧည့်ခန်းအတွက် ခေတ်မီစားပွဲ` | Burmese Unicode product description. |
 | `Image_URL` | string | `https://res.cloudinary.com/...` | Catalog image URL. |
 | `Model_GLB_URL` | string | `https://res.cloudinary.com/...` | AR model URL. |
-| `Related_IDs` | string | `green-chair,table-lamp` | Comma-separated existing `Product_ID` values. |
+| `Related_IDs` | string | `dresser,coffee-table` | Comma-separated existing `Product_ID` values. |
 | `Instock` | number | `4` | Operational stock field used by inventory checks. |
 
 ## Google Sheet: `Orders`

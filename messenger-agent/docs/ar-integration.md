@@ -1,6 +1,6 @@
-# AR ↔ Messenger integration contract
+# AR ↔ sales-channel integration contract
 
-This contract defines how the AR app and the future Messenger agent identify
+This contract defines how the AR app and the Messenger agent identify
 the same furniture products. The values below are based on the current
 `src/threejs-scene-init.js` catalog.
 
@@ -11,9 +11,9 @@ Sheet **must exactly equal** an `id` in `modelsCatalog`.
 
 Current AR model IDs:
 
-1. `marble-coffee-table`
-2. `white-table`
-3. `green-chair`
+1. `armchair`
+2. `dresser`
+3. `coffee-table`
 4. `frog-chair`
 5. `modern-wood-door`
 6. `modern-door`
@@ -55,6 +55,32 @@ https://m.me/YOUR_PAGE_USERNAME?ref=support
 
 The `__s<SESSION_ID>` suffix is optional. The client-generated session ID is
 random and is not a customer identifier.
+
+## Outbound Telegram bot deep links
+
+The AR app opens the configured Telegram bot with:
+
+```text
+https://t.me/<BOT_USERNAME>?start=<payload>
+```
+
+The product payload grammar is:
+
+```text
+<payload> ::= product_<PRODUCT_ID> | support
+```
+
+For example:
+
+```text
+https://t.me/AR_Furniture_bot?start=product_armchair
+https://t.me/AR_Furniture_bot?start=support
+```
+
+Telegram delivers the payload to the bot as `/start <payload>`. The payload
+must be at most 64 characters and contain only `A-Z`, `a-z`, `0-9`, `_`, or
+`-`. The AR app copies the human-readable Burmese order text separately
+because a structured `start` referral cannot also prefill that text.
 
 ### Existing-thread referral event
 
@@ -137,9 +163,8 @@ Carousel and button responses should link back to:
 YOUR_AR_APP_URL/?product=<PRODUCT_ID>
 ```
 
-Current limitation: the AR app does **not yet read the `product` query
-parameter**. This is a follow-up task for the AR side and is out of scope for
-the Messenger agent phase.
+The AR viewer exposes this URL contract; the AR app and agent must keep the
+Product_ID values synchronized when adding or replacing products.
 
 ## AR lead webhook (P6, implemented)
 
@@ -153,8 +178,8 @@ the Messenger agent phase.
 {
   "event": "ar_placed",
   "sessionId": "A7F3K9",
-  "productId": "bed",
-  "productIds": ["bed"],
+  "productId": "armchair",
+  "productIds": ["armchair"],
   "senderRef": "0",
   "device": "mobile",
   "timestamp": "2026-01-15T10:30:00Z"
