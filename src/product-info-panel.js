@@ -109,7 +109,8 @@ export const createProductInfoPanel = () => {
     }
     telegramButton.onclick = (event) => {
       event.stopPropagation()
-      const url = buildTelegramUrl({ text: orderMessage })
+      copyOrderMessage(orderMessage)
+      const url = buildTelegramUrl({ productId })
       window.dispatchEvent(new CustomEvent('ar:cta-click', {
         detail: { channel: 'telegram', productId, metadata, orderMessage, url },
       }))

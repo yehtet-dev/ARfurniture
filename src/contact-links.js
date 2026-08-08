@@ -9,10 +9,13 @@ export const buildMessengerUrl = ({ productId } = {}) => {
   return `https://m.me/${AR_CONFIG.pageUsername}?ref=${encodeURIComponent(ref)}`
 }
 
-export const buildTelegramUrl = ({ text } = {}) => {
+export const buildTelegramUrl = ({ productId } = {}) => {
   const username = normalizeTelegramUsername()
-  const query = text ? `?text=${encodeURIComponent(text)}` : ''
-  return `https://t.me/${username}${query}`
+  const payload = productId ? `product_${productId}` : 'support'
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(payload)) {
+    throw new Error('Invalid Telegram start payload')
+  }
+  return `https://t.me/${username}?start=${encodeURIComponent(payload)}`
 }
 
 export const copyOrderMessage = async (text, navigatorObject = navigator) => {

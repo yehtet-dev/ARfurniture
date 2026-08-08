@@ -124,7 +124,7 @@ Phase 1 setup is documented in:
 - [`docs/data-model.md`](docs/data-model.md) — authoritative sheets and Data
   Table schemas plus business rules.
 - [`docs/ar-integration.md`](docs/ar-integration.md) — shared Product_ID,
-  Messenger referral payloads, AR links, and the future lead webhook.
+  Messenger referral payloads, AR links, and the AR lead webhook.
 - [`data/inventory-sample.csv`](data/inventory-sample.csv) — 12 sample rows
   matching the current AR catalog.
 - [`data/delivery-fees-sample.csv`](data/delivery-fees-sample.csv) — sample
@@ -152,10 +152,9 @@ The P2 file is intentionally the conversational spine. The P3 catalog,
 product-information, and room-fit tools are now attached to this same
 `Furniture Sales Agent.json` file as `toolWorkflow` nodes. P4 added cart and
 quote, and P5 added checkout, payment verification, and Telegram admin
-processing. P6 will add human handover and AR lead tools to the same main
-workflow, and those nine P3–P6 sub-workflow capabilities are now complete; the
-public AR lead endpoint is intentionally an external capture endpoint rather
-than an LLM tool.
+processing. Human handover and AR lead capture are also included; the public AR
+lead endpoint is intentionally an external capture endpoint rather than an LLM
+tool.
 
 The agent tools currently exposed are:
 
@@ -176,7 +175,7 @@ Catalog cards use these exact postback payloads:
   the cart and quote tools.
 
 The `<id>` is the exact `Product_ID` shared with the AR catalog, such as
-`INFO_bed` or `BUY_marble-coffee-table`.
+`INFO_bed` or `BUY_armchair`.
 
 ### Telegram admin commands
 
@@ -295,8 +294,8 @@ It accepts exactly the documented non-PII AR event shape:
 {
   "event": "ar_placed",
   "sessionId": "A7F3K9",
-  "productId": "bed",
-  "productIds": ["bed"],
+  "productId": "armchair",
+  "productIds": ["armchair"],
   "senderRef": "0",
   "device": "mobile",
   "timestamp": "2026-01-15T10:30:00Z"
@@ -312,13 +311,13 @@ JSON response and are never written. Valid events receive a generated
 The AR app must not send names, phone numbers, email addresses, addresses, or
 other customer profile data to this endpoint.
 
-### AR-side follow-ups (not implemented here)
+### AR integration status
 
-- Update the AR app to consume `?product=<PRODUCT_ID>` on the furniture
-  viewer URL.
-- Keep the Messenger `m.me` referral links and carousel AR buttons aligned
-  with the shared Product_ID contract.
-- Post the documented non-PII AR events to `/webhook/walone-ar-lead`.
+The AR viewer, capture/share flow, Messenger referral links, and non-PII lead
+events are implemented in the companion AR app. Keep its Product_ID catalog
+aligned with this directory's `Inventory` contract. A Telegram customer sales
+agent is not part of this release; Telegram usage documented here is for the
+existing admin approval and handover loop.
 
 ### Deployment checklist
 

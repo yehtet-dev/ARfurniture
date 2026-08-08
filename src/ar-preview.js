@@ -90,7 +90,8 @@ export const createCapturePreview = () => {
       return
     }
     if (result.copied) {
-      setStatus('အော်ဒါစာကို ကူးယူထားပါသည် — Messenger ထဲ paste လုပ်ပေးပါရှင်။')
+      const channelName = channel === 'telegram' ? 'Telegram' : 'Messenger'
+      setStatus(`အော်ဒါစာကို ကူးယူထားပါသည် — ${channelName} ထဲ paste လုပ်ပေးပါရှင်။`)
       return
     }
     setStatus(

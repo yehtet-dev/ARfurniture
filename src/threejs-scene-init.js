@@ -7,7 +7,7 @@ import { createProductInfoPanel } from './product-info-panel';
 const modelsCatalog = [
   {
     id: "armchair",
-    title: "",
+    title: "ထိုင်ခုံ",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785474502/arm_chair__furniture_gifpxl.jpg",
     model:
@@ -15,7 +15,7 @@ const modelsCatalog = [
   },
   {
     id: "dresser",
-    title: "Dresser",
+    title: "အံဆွဲခုံ",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785475097/furniture_-_dresser_rkhlpf.jpg",
     model:
@@ -23,7 +23,7 @@ const modelsCatalog = [
   },
   {
     id: "coffee-table",
-    title: "ကော်ဖီခုံ",
+    title: "ကော်ဖီခုံဝိုင်း",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785476671/round_table_furniture_model_pfgsuy.jpg",
     model:
@@ -31,7 +31,7 @@ const modelsCatalog = [
   },
   {
     id: "frog-chair",
-    title: "ထိုင်ခုံ",
+    title: "အလှဆင်ထိုင်ခုံ",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785478120/armchair_patricia_ivwvp2.jpg",
     model:
@@ -39,7 +39,7 @@ const modelsCatalog = [
   },
   {
     id: "modern-wood-door",
-    title: "ဆိုဖာခုံ",
+    title: "ဆိုဖာထိုင်ခုံ",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785479321/sofa_patricia_st8whi.jpg",
     model:
@@ -47,7 +47,7 @@ const modelsCatalog = [
   },
   {
     id: "modern-door",
-    title: "‌ခေတ်ဟောင်းထိုင်ခုံ",
+    title: "ခေတ်ဟောင်းထိုင်ခုံ",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/fl_preserve_transparency/v1785479780/bovenkamp_vintage_chair_1950s_lhcfkq.jpg",
     model:
@@ -55,7 +55,7 @@ const modelsCatalog = [
   },
   {
     id: "bed",
-    title: "Leather Sofa",
+    title: "Leather ဆိုဖာ",
     image:
       "https://res.cloudinary.com/lfupufmw/image/upload/v1785480574/bandicam_2026-07-31_13-49-06-395_xapgey.jpg",
     model:
