@@ -163,8 +163,9 @@ Carousel and button responses should link back to:
 YOUR_AR_APP_URL/?product=<PRODUCT_ID>
 ```
 
-The AR viewer exposes this URL contract; the AR app and agent must keep the
-Product_ID values synchronized when adding or replacing products.
+Current limitation: the AR app does **not yet read the `product` query
+parameter**, so the link opens the catalog rather than the requested product.
+Product_ID values must stay synchronized on both sides when products change.
 
 ## AR lead webhook (P6, implemented)
 
