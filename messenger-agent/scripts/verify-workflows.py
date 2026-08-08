@@ -9,11 +9,22 @@ APPROVED_PLACEHOLDERS = {
     'YOUR_VERIFY_TOKEN', 'YOUR_GOOGLE_SHEET_ID', 'YOUR_CHAT_ID',
     'YOUR_AR_APP_URL', 'YOUR_WEBHOOK_ID', 'YOUR_CHECKOUT_FORM_URL',
     'YOUR_SHOP_PAYMENT_NAME', 'YOUR_FACEBOOK_APP_ID', 'YOUR_ACTIVE_CARTS_TABLE_ID',
-    'YOUR_PENDING_ORDER_TABLE_ID', 'YOUR_PROJECT_ID',
+    'YOUR_PENDING_ORDER_TABLE_ID', 'YOUR_PROJECT_ID', 'YOUR_TELEGRAM_BOT_TOKEN',
+    'YOUR_TELEGRAM_BOT_USERNAME', 'YOUR_TELEGRAM_ADMIN_CHAT_ID',
+    'YOUR_OPENROUTER_CREDENTIAL',
 }
 
 root = os.path.dirname(os.path.dirname(__file__))
-paths = glob.glob(os.path.join(root, 'workflows', '*.json'))
+repo_root = os.path.dirname(root)
+workflow_dirs = [
+    os.path.join(root, 'workflows'),
+    os.path.join(repo_root, 'telegram-agent', 'workflows'),
+]
+paths = [
+    path
+    for workflow_dir in workflow_dirs
+    for path in glob.glob(os.path.join(workflow_dir, '*.json'))
+]
 assert paths, 'no workflow JSON files found'
 for path in paths:
     data = json.load(open(path, encoding='utf-8'))
@@ -40,6 +51,7 @@ output_index_limits = {
     'n8n-nodes-base.googleSheets': 1,
     'n8n-nodes-base.dataTable': 1,
     'n8n-nodes-base.if': 2,
+    '@n8n/n8n-nodes-langchain.agent': 2,
 }
 for path in paths:
     data = json.load(open(path, encoding='utf-8'))
@@ -110,3 +122,15 @@ if downstream_warnings:
         print(f'  - {warning}')
 else:
     print('downstream_json_warnings=none')
+
+telegram_paths = [
+    path for path in paths
+    if os.path.normpath(os.path.dirname(path)).endswith(os.path.join('telegram-agent', 'workflows'))
+]
+for path in telegram_paths:
+    text = open(path, encoding='utf-8').read()
+    callback_values = re.findall(r'callback_data["\']?\s*:\s*["\']([^"\']+)', text)
+    assert all(len(value.encode('utf-8')) <= 64 for value in callback_values), path
+    assert 'parse_mode' in text and 'HTML' in text, (path, 'Telegram output must set HTML parse mode')
+    assert 'escapeHtml' in text, (path, 'Telegram dynamic output must escape HTML')
+print('telegram_callback_data=PASS')

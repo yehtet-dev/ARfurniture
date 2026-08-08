@@ -1,0 +1,668 @@
+{
+  "name": "Telegram Sales Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        420
+      ],
+      "id": "a2c7f9e1-1b44-4b91-8c1d-7e6f5a3d2b10",
+      "name": "Telegram Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const update = $input.first()?.json || {};\nconst updateKind = update.callback_query ? 'callback_query' : update.message ? 'message' : update.edited_message ? 'edited_message' : update.channel_post ? 'channel_post' : update.edited_channel_post ? 'edited_channel_post' : '';\nconst source = updateKind === 'callback_query' ? (update.callback_query?.message || {}) : (update[updateKind] || {});\nconst sender = updateKind === 'callback_query' ? (update.callback_query?.from || {}) : (source.from || {});\nconst chat = source.chat || {};\nconst message = updateKind === 'callback_query' ? source : (updateKind === 'message' ? source : {});\nconst messageText = String(message.text || message.caption || '').trim();\nconst callbackData = String(update.callback_query?.data || '').trim();\nconst photos = Array.isArray(message.photo) ? message.photo.filter(item => item?.file_id) : [];\nconst largestPhoto = photos.sort((a, b) => (Number(b.width || 0) * Number(b.height || 0)) - (Number(a.width || 0) * Number(a.height || 0)))[0];\nconst chatId = chat.id === undefined || chat.id === null ? '' : String(chat.id);\nconst userId = sender.id === undefined || sender.id === null ? '' : String(sender.id);\nconst firstName = String(sender.first_name || '').trim();\nconst senderKey = chatId ? `tg:${chatId}` : '';\nconst startMatch = messageText.match(/^\\/start(?:\\s+(.+))?$/i);\nconst startPayload = startMatch ? String(startMatch[1] || '').trim() : '';\nconst isGreeting = /^(?:မင်္ဂလာပါ(?:ရှင်)?|ဟယ်လို(?:ရှင်)?|နေကောင်းလား|hi|hello|hey|menu|start|မင်္ဂလာ|စတင်)[!?၊။,]?$/i.test(messageText);\nlet eventType = 'ignore';\nif (!chatId || !userId || !senderKey || ['edited_message', 'channel_post', 'edited_channel_post'].includes(updateKind) || sender.is_bot) {\n  eventType = 'ignore';\n} else if (callbackData) {\n  eventType = 'callback';\n} else if (largestPhoto) {\n  eventType = 'photo';\n} else if (startMatch) {\n  eventType = startPayload ? 'start_referral' : 'start_plain';\n} else if (isGreeting) {\n  eventType = 'greeting';\n} else if (messageText) {\n  eventType = 'text';\n}\nreturn [{ json: { chatId, userId, firstName, senderKey, text: messageText, messageId: String(message.message_id || ''), startPayload, callbackData, photoFileId: largestPhoto?.file_id || '', eventType } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        420
+      ],
+      "id": "b3d8e0f2-2c55-4ca2-9d2e-8f705b4e3c21",
+      "name": "Normalize Telegram Update"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "start_referral",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Start Referral"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "start_plain",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "greeting",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Greeting"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "callback",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Callback"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "photo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Photo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "ignore",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ignore"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        420
+      ],
+      "id": "c4e9f1a3-3d66-4db3-ae3f-9a816c5d4f32",
+      "name": "Route Telegram Event"
+    },
+    {
+      "parameters": {
+        "jsCode": "const productNames = {\n  armchair: 'ထိုင်ခုံ',\n  dresser: 'အံဆွဲခုံ',\n  'coffee-table': 'ကော်ဖီခုံဝိုင်း',\n  'frog-chair': 'အလှဆင်ထိုင်ခုံ',\n  'modern-wood-door': 'ဆိုဖာထိုင်ခုံ',\n  'modern-door': 'ခေတ်ဟောင်းထိုင်ခုံ',\n  bed: 'Leather ဆိုဖာ',\n  'bed-minecraft': 'ကလေးများအတွက် အရောင်စုံကုတင်',\n  'modern-wardrobe': 'ခေတ်မီအဝတ်ဗီရို',\n  'wooden-wardrobe': 'သစ်သားအဝတ်ဗီရို',\n  'table-lamp': 'အိပ်ခန်းစားပွဲမီးအိမ်',\n  'tree-lamp': 'သစ်ပင်ပုံစံမီးအိမ်'\n};\nconst knownProducts = new Set(Object.keys(productNames));\nconst raw = String($json.startPayload || '').trim();\nconst suffix = raw.match(/__s(.+)$/);\nconst session = suffix ? suffix[1] : '';\nconst base = suffix ? raw.slice(0, suffix.index) : raw;\nlet intent = 'browse';\nlet productId = '';\nlet category = '';\nif (base.startsWith('product_')) {\n  const candidate = base.slice('product_'.length);\n  if (knownProducts.has(candidate)) {\n    intent = 'product';\n    productId = candidate;\n  }\n} else if (base.startsWith('browse_')) {\n  intent = 'browse';\n  category = base.slice('browse_'.length);\n} else if (base === 'support') {\n  intent = 'support';\n}\nconst agentInput = [\n  'AR_REFERRAL:',\n  `intent=${intent}`,\n  productId ? `product_id=${productId}` : '',\n  productId ? `product_name=${productNames[productId]}` : '',\n  category ? `category=${category}` : '',\n  session ? `session=${session}` : ''\n].filter(Boolean).join(' ');\nreturn [{ json: { ...$json, agentInput } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        180
+      ],
+      "id": "d5f0a2b4-4e77-4ec4-bf40-a9271d6e5a43",
+      "name": "Build Referral Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "const replyMarkup = { inline_keyboard: [[{ text: '🛋️ ပစ္စည်းကြည့်မယ်', callback_data: 'MENU_CATALOG' }], [{ text: '💬 ဝန်ထမ်းနဲ့ ပြောမယ်', callback_data: 'CTA_HUMAN' }], [{ text: '📱 AR နဲ့ စမ်းကြည့်မယ်', url: 'YOUR_AR_APP_URL' }]] };\nreturn [{ json: { ...$json, replyHtml: 'မင်္ဂလာပါရှင်။ Walone Furniture မှာ ကြိုဆိုပါတယ်။ အောက်က မီနူးကနေ ရွေးပေးပါရှင်။', replyMarkup } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        340
+      ],
+      "id": "e6a1b3c5-5f88-4fd5-c051-b0382e7f6b54",
+      "name": "Build Welcome Menu"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendChatAction",
+        "chatId": "={{ $json.chatId }}",
+        "action": "typing",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        520
+      ],
+      "id": "f7b2c6d6-6099-4ae6-d162-c1493f8a7c65",
+      "name": "Send Telegram Typing"
+    },
+    {
+      "parameters": {
+        "jsCode": "const senderKey = String($json.senderKey || ($json.chatId ? `tg:${$json.chatId}` : ''));\nconst content = $json.callbackData ? `CALLBACK: ${$json.callbackData}` : $json.photoFileId ? `PHOTO_FILE_ID: ${$json.photoFileId}` : String($json.text || '');\nconst referral = String($json.agentInput || '');\nreturn [{ json: { ...$json, senderKey, agentInput: referral || `Customer (Telegram session key: ${senderKey}) sent:\\n\\n${content}` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        520
+      ],
+      "id": "a8c3d7e7-71aa-4bf7-e273-d25a4b9b8d76",
+      "name": "Prepare Telegram Agent Input"
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "={{ $json.agentInput }}",
+        "options": {
+          "systemMessage": "Role: AI Furniture Personal Shopper for Walone Furniture on Telegram. Reply in Burmese ONLY, using a warm and polite ရှင်/ပါ register.\n\nRules:\n1. Never invent prices, dimensions, stock, colours, fees, lead times, deposits, totals, balances, or warranty periods. If a fact is unavailable, say a staff member can confirm it.\n2. Never collect a customer's name, phone number, address, or other PII in free chat.\n3. Preserve valid AR_REFERRAL Product_ID context and do not ask the customer to repeat it. Unknown product referrals are browse requests.\n4. Actions such as catalog lookup, cart changes, orders, checkout, and payment verification are not available yet. Offer the Burmese menu or say a staff member can help.\n5. For complaints, custom work, B2B/bulk requests, or an explicit human request, offer a staff member instead of guessing.\n6. Never claim that an order, payment, checkout, or approval has happened.",
+          "maxIterations": 8
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1680,
+        520
+      ],
+      "id": "b9d4e8f8-82bb-4cf4-f384-e36b5c0c9e87",
+      "name": "Telegram AI Sales Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.senderKey }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        800
+      ],
+      "id": "c0e5f9a9-93cc-4df5-9a95-f47c6d1d0f98",
+      "name": "Telegram Window Buffer Memory"
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        800
+      ],
+      "id": "d1f6a0ba-a4dd-4ea6-ab06-f58d7e2e1a09",
+      "name": "Telegram OpenRouter Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const escapeHtml = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst candidate = String($json.output || $json.text || '').trim();\nconst fallback = 'အဆင်မပြေမှုလေး ဖြစ်သွားပါသည်။ မီနူးထဲကနေ ရွေးချယ်ပြီး ထပ်မေးပေးပါရှင်။';\nreturn [{ json: { ...$json, replyHtml: escapeHtml(candidate || fallback) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        520
+      ],
+      "id": "e2a7b1cb-b5ee-4fb7-bc17-a69e8f3f2b10",
+      "name": "Build Safe Telegram Reply"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.replyHtml }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        520
+      ],
+      "id": "f3b8c2dc-c6ff-4ac8-cd28-a79f9e4c2b21",
+      "name": "Send Telegram Response"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.replyHtml }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "reply_markup": "={{ JSON.stringify($json.replyMarkup) }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        340
+      ],
+      "id": "a4c9d3ed-d7aa-4ad9-de39-a8af0e5d3c32",
+      "name": "Send Telegram Welcome Menu"
+    },
+    {
+      "parameters": {
+        "jsCode": "let callbackQueryId = String($json.callbackQueryId || '');\nif (!callbackQueryId) {\n  try { callbackQueryId = String($('Telegram Trigger').first().json.callback_query?.id || ''); } catch (error) {}\n}\nreturn [{ json: { ...$json, callbackQueryId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        500
+      ],
+      "id": "d7f2a6ba-a0dd-4ed6-b147-c2e8f9a3b564",
+      "name": "Build Callback Acknowledgement"
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "callbackQueryId": "={{ $json.callbackQueryId }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        500
+      ],
+      "id": "e8a3b7cb-b1ee-4fe7-c258-d3f9a0b4c675",
+      "name": "Answer Telegram Callback",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "let context = $json || {};\ntry { context = { ...$('Normalize Telegram Update').first().json, ...context }; } catch (error) {}\nreturn [{ json: context }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        500
+      ],
+      "id": "f9b4c8dc-c2ff-4af8-d369-e4a0b5c6d786",
+      "name": "Restore Callback Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "let context = $json || {};\nif (!context.chatId) {\n  try { context = { ...$('Normalize Telegram Update').first().json, ...context }; } catch (error) {}\n}\ntry {\n  const referral = $('Build Referral Context').first().json || {};\n  context = { ...referral, ...context, agentInput: referral.agentInput || context.agentInput };\n} catch (error) {}\nreturn [{ json: context }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        520
+      ],
+      "id": "b5d0e4fe-e8bb-4be0-bf4a-c9d1e6f7a832",
+      "name": "Restore Telegram Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "let context = {};\ntry { context = $('Prepare Telegram Agent Input').first().json || {}; } catch (error) {}\nreturn [{ json: { ...context, ...$json } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        640
+      ],
+      "id": "c6e1f5af-f9cc-4cf1-c05b-d0e2f7a8b943",
+      "name": "Restore Telegram Reply Context"
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Route Telegram Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Telegram Event": {
+      "main": [
+        [
+          {
+            "node": "Build Referral Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Welcome Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Welcome Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram Typing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Callback Acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram Typing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build Referral Context": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Welcome Menu": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Welcome Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Callback Acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Answer Telegram Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Telegram Callback": {
+      "main": [
+        [
+          {
+            "node": "Restore Callback Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Callback Context": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Typing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Typing": {
+      "main": [
+        [
+          {
+            "node": "Restore Telegram Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Telegram Context": {
+      "main": [
+        [
+          {
+            "node": "Prepare Telegram Agent Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Telegram Agent Input": {
+      "main": [
+        [
+          {
+            "node": "Telegram AI Sales Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram AI Sales Agent": {
+      "main": [
+        [
+          {
+            "node": "Restore Telegram Reply Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Restore Telegram Reply Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Telegram AI Sales Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Telegram AI Sales Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Telegram Reply Context": {
+      "main": [
+        [
+          {
+            "node": "Build Safe Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Safe Telegram Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "t2-telegram-core",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
